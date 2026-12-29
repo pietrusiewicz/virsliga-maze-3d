@@ -125,33 +125,36 @@ function penaltyView(canvas) {
     poly("#251e29",[a-r,b],[a-r*.75,b-r],[a+r*.4,b-r*1.15],[a+r,b-r*.55],
       [a+r*.89,b+r*.27],[a+r*.55,b+(front?-.46:.6)*r],[a-r*.69,b+(front?-.57:.55)*r]);
   }
-  function striker(club,progress,follow) {
-    const t=progress, stride=Math.sin(4*Math.PI*t);
-    const narrow=w<h;
-    const startX=narrow?-.94:-1.38;
-    const startZ=narrow?-.95:-1.65;
-    const x=startX*(1-t)-.24*t, z=startZ*(1-t)-.29*t;
-    const hip=.91+Math.abs(stride)*.06, lean=.17*t;
+  function striker(club,progress,flight) {
+    const pose=M.kickPose(progress,flight,w<h);
+    const [x,hip,z]=pose.hip, [leanX,leanZ]=pose.lean;
     const pos=(dx,y,dz=0)=>[x+dx,y,z+dz];
+    const shoulderY=hip+.52, headY=hip+.79;
     shadow(x,z,.49);
-    for(const s of [-1,1]) {
-      const step=stride*s, kick=s===1?Math.max(0,(t-.81)/.19):0;
-      const knee=pos(.13*s,.5+.13*Math.max(0,step),.12+.2*step+.13*kick);
-      const foot=pos(.155*s+.07*kick,.07+.2*Math.max(0,-step)+kick*(.035+.39*follow),
-        .33*step+kick*(.23+.46*follow)+.24*t*(s===-1));
-      limb(pos(.1*s,hip),knee,.123,.089,club.secondary);
+    for(const side of [-1,1]) {
+      const foot=side===-1?pose.left:pose.right;
+      const upper=pos(.11*side,hip);
+      // A forward knee bend, independent of the planted shoe.
+      const bend=.10+.12*Math.max(0,foot[1]-.075);
+      const knee=[(upper[0]+foot[0])*.5+.025*side,
+        (upper[1]+foot[1])*.5+.025,(upper[2]+foot[2])*.5+bend];
+      limb(upper,knee,.123,.089,club.secondary);
       limb(knee,foot,.079,.049,club.primary);
       ring("#ff9536",...project(foot),scale(foot[2])*.067,6);
       limb(foot,[foot[0]+.07,foot[1]-.045,foot[2]+.12],.073,.07,"#ff9536");
-      const elbow=pos(s*(.325+.15*t),1.16,.22*-step);
-      limb(pos(.2*s,1.43,lean),elbow,.091,.068,club.primary);
-      limb(elbow,pos(s*(.37+.27*t),.94+.16*t,-.35*step),.067,.044,"#bb7754");
+      const shoulder=pos(.20*side+leanX,shoulderY,leanZ);
+      const elbow=pos(side*(.31+.20*pose.balance)+leanX,hip+.25,
+        leanZ-.20*pose.arm*side);
+      const hand=pos(side*(.34+.31*pose.balance)+leanX,hip+.11+.15*pose.balance,
+        leanZ-.35*pose.arm*side);
+      limb(shoulder,elbow,.091,.068,club.primary);
+      limb(elbow,hand,.067,.044,"#bb7754");
     }
     limb(pos(0,hip-.075),pos(0,hip+.11),.223,.19,club.secondary);
-    limb(pos(0,hip),pos(0,1.49,lean),.19,.265,club.primary);
-    limb(pos(0,1.47,lean),pos(0,1.6,lean),.087,.077,"#ac6344");
-    head(x,1.68, z+lean,false);
-    const [a,b]=project(pos(0,1.085,lean));
+    limb(pos(0,hip),pos(leanX,shoulderY+.06,leanZ),.19,.265,club.primary);
+    limb(pos(leanX,shoulderY+.04,leanZ),pos(leanX,headY-.08,leanZ),.087,.077,"#ac6344");
+    head(x+leanX,headY,z+leanZ,false);
+    const [a,b]=project(pos(leanX*.4,hip+.18,leanZ*.45));
     ctx.fillStyle=club.secondary; ctx.font="900 "+scale(z)*.29+"px Arial"; ctx.textAlign="center";
     ctx.fillText("9",a,b);
   }
@@ -183,7 +186,7 @@ function penaltyView(canvas) {
     goalie(plan,shot?flight:run*M.runTime-M.runTime,run===0?.12*Math.sin(now*3):0);
     const ball=shot?M.ball(shot,flight):{x:0,y:.11,z:0};
     shadow(ball.x,ball.z,.145);
-    striker(club,run,Math.min(1,flight*4));
+    striker(club,run,flight);
     if(!shot){
       const [x,y]=project([target.x,target.y,11]);
       const r=Math.max(10,unit*.21);

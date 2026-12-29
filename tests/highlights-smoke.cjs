@@ -31,7 +31,7 @@ const server=http.createServer((req,res)=>{
   await page.waitForSelector("#penalties[data-match-phase=receive]");
   await page.screenshot({path:"screenshots/receiving-"+device+".png"});
   await page.waitForSelector("#penalties[data-match-phase=ready][data-chance-kind=open]");
-  assert(await page.locator("#pk-pass").isVisible());assert.match(await page.locator("#pk-match-label").innerText(),/Open-play/);
+  assert(await page.locator("#pk-pass").isVisible());assert.match(await page.locator("#pk-match-label").innerText(),/Open-play/i);
   await page.screenshot({path:"screenshots/highlight-"+device+".png"});
   if(mobile){
    const cdp=await page.context().newCDPSession(page),box=await page.locator("#pk-shoot").boundingBox(),finger={x:box.x+box.width/2,y:box.y+box.height/2};

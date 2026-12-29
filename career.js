@@ -101,9 +101,9 @@
     const ev=M.dayEvent(state,selected);$("selected-date").textContent=dateText(selected,{weekday:"long",day:"numeric",month:"long"});
     let desc="No fixture.";
 
-    if(ev.type==="bye")desc="League round "+ev.round.number+" — your club has a bye."+(ev.finished?" Results complete.":"");
+    if(ev.type==="bye")desc="League round "+ev.round.number+" - your club has a bye."+(ev.finished?" Results complete.":"");
     if(ev.type==="match"){
-      const m=ev.match,res=state.results[m.id];desc=M.club(m.home).name+" vs "+M.club(m.away).name+" · Round "+ev.round.number+(res?" · "+res.homeGoals+"–"+res.awayGoals+(state.highlights[m.id]?" (highlight played)":" (simulated)"):"");
+      const m=ev.match,res=state.results[m.id];desc=M.club(m.home).name+" vs "+M.club(m.away).name+" · Round "+ev.round.number+(res?" · "+res.homeGoals+"-"+res.awayGoals+(state.highlights[m.id]?" (highlight played)":" (simulated)"):"");
     }
     if(selected<M.START||selected>M.END)desc="Outside the playable 2026 calendar.";
     $("selected-event").textContent=desc;
@@ -144,7 +144,7 @@
     renderTraining();
     $("training-count").textContent=state.trainingDays.length+" TRAINING";
     const p=M.playerStats(state), record=$("player-record");record.replaceChildren();
-    for(const [label,value] of [["Appearances",p.appearances],["Goals scored",p.goals],["Avg. rating",p.rating===null?"—":p.rating.toFixed(1)]]){const e=text("div","");e.append(text("strong",String(value)),text("span",label));record.append(e);}
+    for(const [label,value] of [["Appearances",p.appearances],["Goals scored",p.goals],["Avg. rating",p.rating===null?"-":p.rating.toFixed(1)]]){const e=text("div","");e.append(text("strong",String(value)),text("span",label));record.append(e);}
     const list=$("inbox"), round=M.nextRound(state), match=M.nextMatch(state);
     list.replaceChildren(message("Welcome to "+M.club(state.club).name,"Club staff: prepare for the 2026 regional competition. Keep track of fixtures in the season planner."));
     if(round&&round.day===state.day)list.append(message("League round "+round.number,"Matchday briefing: "+(ownMatch(round)?"your team is playing.":"your team has a bye.")+" Play the available chance or simulate this round to update the standings."));
@@ -174,7 +174,7 @@
     if(!save()){state=before;notice="Browser storage unavailable. Simulate this match instead.";render();return;}
     location.href="index.html?highlight="+encodeURIComponent(token);
   };
-  $("simulate-round").onclick=()=>{const r=M.nextRound(state),match=ownMatch(r);const s=M.simulate(state);const res=match&&s.results[match.id];changeState(s,res?"Simulated result: "+M.club(match.home).name+" "+res.homeGoals+"–"+res.awayGoals+" "+M.club(match.away).name+".":"League round simulated; your club had a bye.");};
+  $("simulate-round").onclick=()=>{const r=M.nextRound(state),match=ownMatch(r);const s=M.simulate(state);const res=match&&s.results[match.id];changeState(s,res?"Simulated result: "+M.club(match.home).name+" "+res.homeGoals+"-"+res.awayGoals+" "+M.club(match.away).name+".":"League round simulated; your club had a bye.");};
   $("profile-form").onsubmit=e=>{
     e.preventDefault();state=M.editProfile(state,{name:$("profile-name").value,number:Number($("profile-number").value)});
     notice=save()?"Player profile saved.":"Browser storage unavailable. Profile only saved for this session.";

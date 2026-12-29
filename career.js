@@ -29,7 +29,7 @@
   const svg=(tag,attrs,textValue)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(textValue)e.textContent=textValue;return e;};
   function renderTravel(match){
     const map=$("travel-overlay"), title=$("travel-title"), type=$("travel-type"), note=$("travel-note"), detail=$("travel-detail");
-    $("travel-outline").setAttribute("d",LATVIA_MAP.outline);map.replaceChildren();
+    $("career-bg-outline").setAttribute("d",LATVIA_MAP.outline);$("travel-outline").setAttribute("d",LATVIA_MAP.outline);map.replaceChildren();
     map.append(svg("text",{x:45,y:65,class:"map-sea"},"BALTIC SEA"));
     for(const [id,p] of Object.entries(townPoints))map.append(svg("circle",{cx:p[0],cy:p[1],r:3,class:"map-town"}));
     if(!match){title.textContent="Season completed";type.textContent="FINISH";detail.textContent="No further trips planned.";note.textContent="Latvian regional fixtures";return;}

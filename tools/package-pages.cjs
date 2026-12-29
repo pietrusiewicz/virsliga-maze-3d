@@ -7,7 +7,7 @@ mkdirSync(site);
 for (const path of [
   "index.html", "style.css", "game-clock.js", "latvia-map-data.js",
   "season-map.js", "svg-minimap.js", "touch-controls.js", "script.js",
-  "penalty-model.js", "penalty-view.js", "penalty.js", "penalty.css",
+  "penalty-model.js", "penalty-view.js", "penalty.js", "penalty.css", "match-view.js",
   "career.html", "career.css", "career-model.js", "career.js",
   "assets", "sounds"
 ]) {

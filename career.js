@@ -144,7 +144,7 @@
     renderTraining();
     $("training-count").textContent=state.trainingDays.length+" TRAINING";
     const p=M.playerStats(state), record=$("player-record");record.replaceChildren();
-    for(const [label,value] of [["Appearances",p.appearances],["Goals scored",p.goals],["Avg. rating",p.rating===null?"-":p.rating.toFixed(1)]]){const e=text("div","");e.append(text("strong",String(value)),text("span",label));record.append(e);}
+    for(const [label,value] of [["Appearances",p.appearances],["Goals scored",p.goals],["Assists",p.assists],["Avg. rating",p.rating===null?"-":p.rating.toFixed(1)]]){const e=text("div","");e.append(text("strong",String(value)),text("span",label));record.append(e);}
     const list=$("inbox"), round=M.nextRound(state), match=M.nextMatch(state);
     list.replaceChildren(message("Welcome to "+M.club(state.club).name,"2026 regional competition. Check your fixtures in the calendar."));
     if(round&&round.day===state.day)list.append(message("League round "+round.number,"Matchday briefing: "+(ownMatch(round)?"your team is playing.":"your team has a bye.")+" Play the available chance or simulate this round to update the standings."));

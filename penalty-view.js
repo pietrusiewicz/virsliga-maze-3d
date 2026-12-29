@@ -2,9 +2,9 @@
 function penaltyView(canvas) {
   const M = PenaltyModel, ctx = canvas.getContext("2d");
   const scenery = document.createElement("canvas");
-  let w,h,mid,base,unit,near,eye,horizon,camera,ratio;
-  const scale = z => near*camera/(camera+z);
-  const project = ([x,y,z]) => [mid+x*scale(z), horizon+(eye-y)*scale(z)];
+  let w,h,mid,base,unit,near,eye,horizon,camera,ratio,cameraX=0,cameraZ=0,layout={kind:"penalty",origin:{x:0,z:0}};
+  const scale = z => near*camera/(camera+z-cameraZ);
+  const project = ([x,y,z]) => [mid+(x-cameraX)*scale(z), horizon+(eye-y)*scale(z)];
   function poly(color,...points) {
     ctx.fillStyle=color;
     ctx.beginPath();
@@ -59,7 +59,7 @@ function penaltyView(canvas) {
     }
     rect("#187849",0,deck,w,h-deck);
     for(let z=15;z>=-7;z-=2) {
-      if(z<=-camera) break;
+      if(z-cameraZ<=-camera) break;
       const y=project([0,0,z])[1];
       rect(z%4===3||z%4===-1?"#208951":"#177a49",0,y,w,h-y);
     }
@@ -72,6 +72,7 @@ function penaltyView(canvas) {
     }
     bar("#daf1cf",2,[-60,0,11],[60,0,11]);
     bar("#dbf5ce",2.5,[-9.16,0,11],[-9.16,0,5.5],[9.16,0,5.5],[9.16,0,11]);
+    if(layout.kind==="open")bar("#dbf5ce",2.5,[-20.16,0,11],[-20.16,0,-5.5],[20.16,0,-5.5],[20.16,0,11]);
     face("#0b3e4055",[-3.66,0,11],[3.66,0,11],[3.66,2.44,11],[-3.66,2.44,11]);
     const net="#d4f1ef88";
     for(let i=0;i<=36;i++){
@@ -90,14 +91,15 @@ function penaltyView(canvas) {
     const [x,y]=project([0,0,0]);
     rect("#fffce1",x-near*.095,y,near*.19,near*.027);
   }
-  function resize() {
+  function resize(nextLayout=layout) {
+    layout=nextLayout;cameraX=layout.origin.x*.55;cameraZ=layout.origin.z;
     w=canvas.clientWidth; h=canvas.clientHeight;
     ratio=Math.min(2,devicePixelRatio);
     canvas.width=w*ratio; canvas.height=h*ratio;
     ctx.setTransform(ratio,0,0,ratio,0,0);
     mid=w/2; base=h*.456; unit=Math.min(w*.103,h*.087);
     near=Math.min(h*.155,w*.29);
-    camera=11*unit/(near-unit);
+    camera=(11-cameraZ)*unit/(near-unit);
     eye=(h*.685-base)/(near-unit);
     horizon=base-eye*unit;
     stands();
@@ -125,8 +127,8 @@ function penaltyView(canvas) {
     poly("#251e29",[a-r,b],[a-r*.75,b-r],[a+r*.4,b-r*1.15],[a+r,b-r*.55],
       [a+r*.89,b+r*.27],[a+r*.55,b+(front?-.46:.6)*r],[a-r*.69,b+(front?-.57:.55)*r]);
   }
-  function striker(club,progress,flight,approach,walk,walkBlend) {
-    const pose=M.kickPose(progress,flight,w<h,approach,walk,walkBlend);
+  function striker(club,progress,flight,approach,walk,walkBlend,origin,heading) {
+    const pose=M.kickPose(progress,flight,w<h,approach,walk,walkBlend,origin,heading);
     const [x,hip,z]=pose.hip, [leanX,leanZ]=pose.lean;
     const cs=Math.cos(pose.yaw), sn=Math.sin(pose.yaw);
     const pos=(dx,y,dz=0)=>[x+dx*cs+dz*sn,y,z-dx*sn+dz*cs];
@@ -142,7 +144,8 @@ function penaltyView(canvas) {
       limb(upper,knee,.123,.089,club.secondary);
       limb(knee,foot,.079,.049,club.primary);
       ring("#ff9536",...project(foot),scale(foot[2])*.067,6);
-      limb(foot,[foot[0]+.07,foot[1]-.045,foot[2]+.12],.073,.07,"#ff9536");
+      const toeX=.07*Math.cos(pose.heading)+.12*Math.sin(pose.heading),toeZ=-.07*Math.sin(pose.heading)+.12*Math.cos(pose.heading);
+      limb(foot,[foot[0]+toeX,foot[1]-.045,foot[2]+toeZ],.073,.07,"#ff9536");
       const shoulder=pos(.20*side+leanX,shoulderY,leanZ);
       const elbow=pos(side*(.31+.20*pose.balance)+leanX,hip+.25,
         leanZ-.20*pose.arm*side);
@@ -157,7 +160,7 @@ function penaltyView(canvas) {
     head(x+leanX,headY,z+leanZ,false);
     const [a,b]=project(pos(leanX*.4,hip+.18,leanZ*.45));
     ctx.fillStyle=club.secondary; ctx.font="900 "+scale(z)*.29+"px Arial"; ctx.textAlign="center";
-    ctx.fillText("9",a,b);
+    ctx.fillText(String(club.number||9),a,b);
   }
   function goalie(plan,time,idle) {
     const k=M.keeper(plan,time), d=k.dive, z=11;
@@ -181,14 +184,44 @@ function penaltyView(canvas) {
     limb(point(x,y-.05),neck,.19,.26,"#ffac25");
     head(neck[0]+d*.14,neck[1]+.17,z,true);
   }
+  function fieldPlayer(p,kit,number,now,role,follow=0){
+    const {x,z}=p,bob=.025*Math.sin(now*8);
+    const pos=(dx,y,dz=0)=>[x+dx,y,z+dz];
+    shadow(x,z,.43);
+    for(const side of [-1,1]){
+      const knee=pos(side*.13,.48+bob,side*.1);
+      const kicking=side===1&&follow>0, lift=kicking?.32*Math.sin(Math.min(1,follow)*Math.PI):0;
+      const foot=pos(side*.19,.07+lift,kicking?.3:side*.19);
+      limb(pos(side*.10,.90+bob),knee,.115,.08,kit.secondary);
+      limb(knee,foot,.074,.047,kit.primary);
+      limb(foot,pos(side*.19,.04+lift,(kicking?.3:side*.19)+.13),.06,.06,"#e7d4be");
+      const elbow=pos(side*.30,1.08+bob,-.04),hand=pos(side*.38,.86+bob,.02);
+      limb(pos(side*.20,1.42+bob),elbow,.083,.061,kit.primary);limb(elbow,hand,.061,.042,"#bb7754");
+    }
+    limb(pos(0,.84+bob),pos(0,1.04+bob),.20,.18,kit.secondary);
+    limb(pos(0,.94+bob),pos(0,1.47+bob),.18,.24,kit.primary);
+    head(x,1.70+bob,z,role==="defender");
+    const [a,b]=project(pos(0,1.18+bob));ctx.fillStyle=kit.secondary;ctx.font="900 "+Math.max(9,scale(z)*.25)+"px Arial";ctx.textAlign="center";ctx.fillText(number,a,b);
+  }
   function render(state) {
-    const {club,target,run,shot,flight,now,plan,approach,walk,walkBlend}=state;
+    const {club,target,run,shot,flight,now,plan,approach,walk,walkBlend,heading=0,defender,opponent,passMode=false,incomingBall}=state;
     ctx.drawImage(scenery,0,0,w,h);
-    goalie(plan,shot?flight:run*M.runTime-M.runTime,run===0?.12*Math.sin(now*3):0);
-    const ball=shot?M.ball(shot,flight):{x:0,y:.11,z:0};
+    const keeperTime=shot?(shot.kind==="pass"?(shot.follow?flight-shot.passDuration-shot.settle:-.2):flight):run*M.runTime-M.runTime;
+    goalie(plan,keeperTime,run===0?.12*Math.sin(now*3):0);
+    const ball=shot?M.ball(shot,flight):incomingBall||{x:layout.origin.x,y:.11,z:layout.origin.z};
     shadow(ball.x,ball.z,.145);
-    striker(club,run,flight,approach,walk,walkBlend);
-    if(!shot){
+    if(layout.kind==="open"){
+      if(defender)fieldPlayer(defender,opponent||{primary:"#a6afb7",secondary:"#252321"},"4",now,"defender");
+      const follow=shot?.follow?Math.max(0,(flight-shot.passDuration)/Math.max(.22,shot.settle)):0;
+      fieldPlayer({x:layout.receiver.x-.19,z:layout.receiver.z-.32},club,"10",now,"receiver",follow);
+      const [rx,ry]=project([layout.receiver.x,0,layout.receiver.z]);
+      if(!shot&&passMode){
+        ctx.beginPath();ctx.ellipse(rx,ry,scale(layout.receiver.z)*.35,scale(layout.receiver.z)*.15,0,0,Math.PI*2);ctx.strokeStyle="#ffb4a5";ctx.lineWidth=3;ctx.stroke();
+        const [tx,ty]=project([layout.receiver.x,1.95,layout.receiver.z]);ctx.fillStyle="#ffefd7";ctx.font="700 12px Arial";ctx.textAlign="center";ctx.fillText("PASS",tx,ty);
+      }
+    }
+    striker(club,run,flight,approach,walk,walkBlend,layout.origin,heading);
+    if(!shot&&!passMode&&!incomingBall){
       const [x,y]=project([target.x,target.y,11]);
       const r=Math.max(10,unit*.21);
       ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
@@ -205,5 +238,5 @@ function penaltyView(canvas) {
       ring("#14243a",x+r*.78*Math.cos(angle),y+r*.78*Math.sin(angle),r*.21,5);
     }
   }
-  return {resize,render,targetAt:(x,y)=>M.aim((x-mid)/unit,(base-y)/unit)};
+  return {resize,render,targetAt:(x,y)=>M.aim((x-mid)/unit+cameraX,(base-y)/unit)};
 }

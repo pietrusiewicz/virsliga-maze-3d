@@ -1,7 +1,7 @@
 name: Virsliga Maze 3D tests
 on:
   push:
-    branches: [main, 'release/0.2', 'feature/penalty-shootout', 'feature/career-calendar', 'feature/player-career-highlights', 'feature/mouse-runup', 'feature/visible-match']
+    branches: [main, 'release/0.2', 'feature/penalty-shootout', 'feature/career-calendar', 'feature/player-career-highlights', 'feature/mouse-runup', 'feature/visible-match', 'feature/open-play']
   pull_request:
 permissions:
   contents: read

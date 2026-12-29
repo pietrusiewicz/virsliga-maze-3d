@@ -65,3 +65,15 @@ test("playable chance resolves a normal fixture once, survives restore, abort do
  let kinds=[];for(let i=0;i<10;i++){let r=M.nextRound(s);if(!r)break;s=M.advance(s,r.day);let h=M.highlight(s);if(h)kinds.push(h.kind);s=M.simulate(s);}
  assert.equal(kinds.length,8);assert.equal(kinds.filter(x=>x==="penalty").length,1);
 });
+
+test("assist scores one team goal without increasing personal goals, and is persisted",()=>{
+ let s=M.advance(M.fresh("goldingen"),M.KICKOFF),m=M.highlight(s);const token="1122334455667788";
+ s=M.startHighlight(s,token);const base=M.scoreAt(s,m,90,null),next=M.finishHighlight(s,token,"Assist");
+ assert.equal(M.playerStats(next).goals,0);assert.equal(M.playerStats(next).assists,1);assert.equal(M.playerStats(next).appearances,1);
+ assert.equal(next.results[m.id].homeGoals+next.results[m.id].awayGoals,base.homeGoals+base.awayGoals+1);
+ assert.deepEqual(M.restore(JSON.parse(JSON.stringify(next))),next);
+ assert.equal(M.finishHighlight(next,token,"Assist"),next);
+ let penalty=next;
+ while(M.nextRound(penalty)){penalty=M.advance(penalty,M.nextRound(penalty).day);if(M.highlight(penalty)?.kind==="penalty")break;penalty=M.simulate(penalty);}
+ penalty=M.startHighlight(penalty,token);assert.equal(M.finishHighlight(penalty,token,"Assist"),penalty);
+});

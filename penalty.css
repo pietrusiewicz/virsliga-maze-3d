@@ -110,3 +110,6 @@
 #penalties button{background:#352c27;border-color:#594235;color:#f7e6d3}
 #penalties.overview #pk-feedback{background:#252321;border-color:#594235}
 #pk-guide,#pk-feedback{text-shadow:none}
+
+#penalties #pk-pass{display:block;width:100%;margin:0 0 7px;padding:4px 8px;font-size:12px;background:#352c27;color:#f7e6d3;border-color:#594235;text-align:left}#penalties #pk-pass[aria-pressed="true"]{background:#ffb4a5;color:#161513;border-color:#ff8d79}#pk-pass[hidden]{display:none!important}
+#penalties[data-match-phase="receive"] #pk-feedback{font-size:clamp(16px,3vw,30px);top:17%;color:#ffb4a5}

@@ -46,7 +46,28 @@
     return {x, y:y+(.19-y)*land, dive, land, handsX:x+reach,
       handsY:handsY+(.14-handsY)*land};
   }
-  function shoot(target, strength, offset, plan, random = Math.random, style = "normal") {
+  const SPOT=Object.freeze({x:0,z:0});
+  function layoutFor(match){
+    if(!match||match.kind==="penalty")return {kind:"penalty",origin:SPOT};
+    const round=Number(match.id.match(/r(\d+)/)?.[1])||1;
+    const offsets=[[-2.25,-3.3],[2.5,-4.4],[-1.45,-5.1],[2.9,-2.8]];
+    const [x,z]=offsets[(round-1)%offsets.length], side=Math.sign(x);
+    return {kind:"open",origin:{x,z},receiver:{x:-side*2.7,z:3.1},incoming:{x:-side*3.1,z:z-1.6},round};
+  }
+  function defenderAt(layout,time){
+    if(layout.kind!=="open")return null;
+    const {origin,receiver}=layout,z=origin.z+(receiver.z-origin.z)*.46;
+    const pathX=origin.x+(receiver.x-origin.x)*.46;
+    return {x:pathX+1.6*Math.sin(time*1.9+layout.round),z};
+  }
+  function collisionFraction(from,to,defender){
+    if(!defender||Math.abs(to.z-from.z)<1e-8)return null;
+    const t=(defender.z-from.z)/(to.z-from.z);
+    if(t<=0||t>=1)return null;
+    const x=from.x+(to.x-from.x)*t;
+    return Math.abs(x-defender.x)<.48?t:null;
+  }
+  function shoot(target, strength, offset, plan, random = Math.random, style = "normal", from=SPOT, defender=null) {
     const p = clamp(strength,0,1);
     const error = Math.max(0, Math.abs(offset)-.18) / .82;
     const spread = .055 + error * (1.1 + p);
@@ -54,7 +75,7 @@
     const y = Math.max(.11, target.y + spread*(random()*2-1)*.7 +
       1.25*Math.max(0,(p-.78)/.22)**2 - Math.max(0,.35-p)*2);
     const chip=style==="panenka";
-    const duration = chip ? 11 / (8 + 9*p) : 11 / (11 + 21*p);
+    const travel=Math.hypot(11-from.z,x-from.x), duration=chip?travel/(8+9*p):travel/(11+21*p);
     const k = keeper(plan,duration);
     // Capsule between the keeper's hips and gloves, including ball radius.
     const dx = k.handsX-k.x, dy = k.handsY-k.y;
@@ -62,13 +83,42 @@
     const distance = Math.hypot(x-k.x-along*dx,y-k.y-along*dy);
     const saved = distance <= .42 || (!plan.side && Math.abs(x)<.46 && y<1.78);
     const result = Math.abs(x)>3.55 || y>2.33 ? "Miss" : saved ? "Saved" : "Goal";
-    return {x,y,duration,result,plan,style:chip?"panenka":"normal"};
+    const shot={x,y,duration,result,plan,style:chip?"panenka":"normal",from:{...from},toZ:11,defender};
+    const t=collisionFraction(from,{x,z:11},defender);
+    if(t!==null){
+      const impact=ball(shot,t*duration);
+      if(impact.y<1.6)return {...shot,x:impact.x,y:impact.y,toZ:impact.z,duration:duration*t,result:"Blocked"};
+    }
+    return shot;
+  }
+  function pass(layout,strength,offset,plan,defender,random=Math.random){
+    const from=layout.origin,to=layout.receiver,p=clamp(strength,0,1);
+    const length=Math.hypot(to.x-from.x,to.z-from.z), full=length/(6+14*p);
+    const intercepted=collisionFraction(from,to,defender);
+    if(intercepted!==null){
+      const end={x:from.x+(to.x-from.x)*intercepted,z:from.z+(to.z-from.z)*intercepted};
+      return {kind:"pass",from,to:end,receiver:to,passDuration:full*intercepted,duration:full*intercepted,result:"Intercepted",plan,defender};
+    }
+    if(p<.30||p>.93||Math.abs(offset)>.92){
+      const reach=p<.30?.5:1.13;
+      const end={x:from.x+(to.x-from.x)*reach,z:from.z+(to.z-from.z)*reach};
+      return {kind:"pass",from,to:end,receiver:to,passDuration:full*reach,duration:full*reach,result:"Missed pass",plan,defender};
+    }
+    const follow=shoot(aim(to.x>0?-2.65:2.65,1.35),.67,Math.min(.4,Math.abs(offset)*.35),plan,random,"normal",to);
+    const settle=.22;
+    return {kind:"pass",from,to,receiver:to,passDuration:full,duration:full+settle+follow.duration,settle,follow,result:follow.result==="Goal"?"Assist":"Pass completed",plan,defender};
   }
   function ball(shot, seconds) {
+    if(shot.kind==="pass"){
+      if(shot.follow&&seconds>=shot.passDuration+shot.settle)return ball(shot.follow,seconds-shot.passDuration-shot.settle);
+      const t=clamp(seconds/shot.passDuration,0,1);
+      return {x:shot.from.x+(shot.to.x-shot.from.x)*t,z:shot.from.z+(shot.to.z-shot.from.z)*t,y:.11+.06*Math.sin(t*Math.PI)};
+    }
     const t = clamp(seconds/shot.duration,0,1);
     const after = Math.max(0,seconds-shot.duration);
-    const bounce = shot.result==="Saved" ? -1 : 1;
-    return {x:shot.x*t, z:11*t+bounce*Math.min(shot.result==="Goal"?1.25:5,after*10),
+    const from=shot.from||SPOT, endZ=shot.toZ??11;
+    const bounce = shot.result==="Saved"||shot.result==="Blocked" ? -1 : 1;
+    return {x:from.x+(shot.x-from.x)*t, z:from.z+(endZ-from.z)*t+bounce*Math.min(shot.result==="Goal"?1.25:shot.result==="Blocked"?1.0:5,after*10),
       y:Math.max(.11,.11+(shot.y-.11)*t+(4.905*shot.duration**2+(shot.style==="panenka"?.85:0))*t*(1-t)-4.905*after**2)};
   }
   // Articulated run-up in metres. Feet are world-space anchors during stance,
@@ -85,7 +135,7 @@
     }
     return keys[keys.length-1].slice(1);
   }
-  function kickPose(progress, flight=0, narrow=false, approach={x:0,z:0}, walk=0, blend=0) {
+  function kickPose(progress, flight=0, narrow=false, approach={x:0,z:0}, walk=0, blend=0, origin=SPOT, heading=0) {
     const t=clamp(progress,0,1), f=clamp(flight/.42,0,1);
     // Shorten the approach on portrait screens without moving the ball or plant.
     const offset=approachOffset(approach.x,approach.z,narrow);
@@ -126,7 +176,10 @@
       right=[right[0],right[1]+Math.max(0,opposite)*.12*blend,right[2]+opposite*.11*blend];
       hip[1]+=Math.abs(step)*.025*blend;arm=step*.65*blend;
     }
-    return {hip,left,right,lean,arm,balance,yaw};
+    const cs=Math.cos(heading),sn=Math.sin(heading);
+    const rotate=([x,y,z])=>[origin.x+x*cs+z*sn,y,origin.z-x*sn+z*cs];
+    const shiftedLean=[lean[0]*cs+lean[1]*sn,-lean[0]*sn+lean[1]*cs];
+    return {hip:rotate(hip),left:rotate(left),right:rotate(right),lean,arm,balance,yaw:yaw+heading,heading};
   }
   function series() {
     const results = [];
@@ -142,7 +195,7 @@
       get finished() { return results.length===5; }
     };
   }
-  const api = {clamp,runTime,timing,power,direction,moveDirection,aimDirection,approachOffset,aim,guess,keeper,shoot,ball,kickPose,series};
+  const api = {clamp,runTime,timing,power,direction,moveDirection,aimDirection,approachOffset,aim,guess,keeper,layoutFor,defenderAt,shoot,pass,ball,kickPose,series};
   if (typeof module==="object") module.exports=api;
   else root.PenaltyModel=api;
 })(globalThis);

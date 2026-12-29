@@ -103,3 +103,33 @@ test("WASD moves while arrows aim; bounded approaches keep the planted foot and 
   assert.deepEqual(M.kickPose(1,0,narrow,offset).right,M.kickPose(1,0,narrow).right);
  }
 });
+
+test("open play uses varied angles, a longer physical flight and rotated boot contact",()=>{
+ const a=M.layoutFor({kind:"shot",id:"r1m1"}),other=M.layoutFor({kind:"shot",id:"r2m1"});
+ assert.notDeepEqual(a.origin,other.origin);assert.deepEqual(M.layoutFor({kind:"penalty",id:"r5m1"}).origin,{x:0,z:0});
+ assert(a.origin.z<0&&a.origin.x!==0);
+ const target=M.aim(2.6,1.35),shot=M.shoot(target,.65,0,centre,neutral,"normal",a.origin);
+ assert.deepEqual(M.ball(shot,0),{x:a.origin.x,y:.11,z:a.origin.z});
+ assert(Math.abs(M.ball(shot,shot.duration).x-target.x)<1e-8);
+ assert.equal(M.ball(shot,shot.duration).z,11);
+ assert(shot.duration>M.shoot(target,.65,0,centre,neutral).duration);
+ const heading=Math.atan2(target.x-a.origin.x,11-a.origin.z),pose=M.kickPose(1,0,false,{x:0,z:0},0,0,a.origin,heading);
+ const toe=[pose.right[0]+.07*Math.cos(heading)+.12*Math.sin(heading),pose.right[1]-.045,pose.right[2]-.07*Math.sin(heading)+.12*Math.cos(heading)];
+ assert(Math.hypot(toe[0]-a.origin.x,toe[1]-.11,toe[2]-a.origin.z)<1e-8);
+ assert.notDeepEqual(M.defenderAt(a,0),M.defenderAt(a,1));
+ const t=.26,defender={x:a.origin.x+(target.x-a.origin.x)*t,z:a.origin.z+(11-a.origin.z)*t};
+ const blocked=M.shoot(target,.65,0,centre,neutral,"normal",a.origin,defender);
+ assert.equal(blocked.result,"Blocked");assert(Math.abs(M.ball(blocked,blocked.duration).z-defender.z)<1e-8);
+});
+test("pass reaches teammate then produces a separate believable shot and assist or is intercepted",()=>{
+ const layout=M.layoutFor({kind:"shot",id:"r1m1"}),p=M.pass(layout,.65,0,centre,{x:9,z:0},neutral);
+ assert.equal(p.result,"Assist");assert(p.follow);assert.equal(p.follow.result,"Goal");
+ assert.deepEqual(M.ball(p,0),{x:layout.origin.x,y:.11,z:layout.origin.z});
+ const received=M.ball(p,p.passDuration);assert(Math.abs(received.x-layout.receiver.x)<1e-8);assert(Math.abs(received.z-layout.receiver.z)<1e-8);
+ assert.equal(M.ball(p,p.duration).z,11);
+ const d={x:(layout.origin.x+layout.receiver.x)/2,z:(layout.origin.z+layout.receiver.z)/2};
+ const stopped=M.pass(layout,.65,0,centre,d,neutral);
+ assert.equal(stopped.result,"Intercepted");assert(!stopped.follow);
+ assert(Math.abs(M.ball(stopped,stopped.duration).x-d.x)<1e-8);
+ assert.equal(M.pass(layout,.1,0,centre,{x:9,z:0},neutral).result,"Missed pass");
+});

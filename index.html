@@ -14,7 +14,7 @@
     <div class="panel">
       <p class="kicker">Virsliga fan game</p>
       <h1 class="title">Virsliga Maze 3D</h1>
-      <p class="subtitle">Build your football career, practise your shots or revisit the original stadium mazes.</p>
+      <p class="subtitle">Career and training.</p>
 
       <a class="btn career-entry" href="career.html">Career</a>
       <button class="btn" id="open-penalties">Training · Penalties</button>
@@ -22,6 +22,7 @@
         <button class="btn" data-action="away-days">Away Days · Latvia</button>
         <button class="btn" data-action="start">Start Game · Classic</button>
       </details>
+      <button class="btn online-soon" disabled>Online - <small>Coming soon</small></button>
       <details class="menu-extra" id="game-settings"><summary aria-label="Settings &amp; information" title="Settings &amp; information">⚙</summary>
       <div class="difficulty-picker" aria-label="Difficulty">
         <button id="difficulty-cycle" class="difficulty-btn active" data-action="cycle-difficulty" type="button">Difficulty: Easy</button>
@@ -200,6 +201,7 @@
   <script src="career-model.js"></script>
   <script src="penalty-model.js"></script>
   <script src="penalty-view.js"></script>
+  <script src="match-view.js"></script>
   <script src="penalty.js"></script>
 </body>
 </html>

@@ -24,7 +24,7 @@ This is an independent educational fan game, not an official product of or endor
 
 Open `index.html` in a browser. No libraries or build step are required.
 
-## Road to Virslīga — career calendar (feature preview)
+## Road to Virslīga - career calendar (feature preview)
 
 From the main menu choose **Road to Virslīga · Career**. The first demo season starts 1 April 2026 in the Latvian 3. līga western region. Choose one of five clubs, browse the calendar, record scheduled training, advance to the next date or league round, simulate round results and monitor your standings. Dates and results are a generated practice scenario, not the official schedule or historical scores. The regional 2026 competition and club names are based on the [Latvian Football Federation list](https://lff.lv/zinas/18920/apstiprinati-dali-dali-3-ligas-dalibnieki/). No club crests or copyrighted game artwork are used.
 
@@ -118,8 +118,10 @@ Map data: [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) 
 
 ## Player career highlights (prototype)
 
-The simple menu offers Career, Training, Original Maze and Settings. The 2026 calendar is fictional. At your club's fixture, choose **Play match** or simulate it. A match clock advances to 65′, pauses for a single fixed-ball shot, then fast-forwards to full time. Most chances represent open play using the fixed-ball shot model; the fifth personal fixture is a penalty opportunity. This is not a full football simulation or full eleven-player match. On desktop, aim directly at the goal with the mouse (default), hold the left button for power and release to begin the run-up. The keyboard and touch controls remain available. Confirm the full-time result to update the standings, appearances, highlight goals and simple demo performance rating. Quit or reload without confirming to discard the attempt; other matches remain simulated. Training is a standalone five-shot challenge. Classic Maze and Away Days remain under Original Maze.
+The simple menu offers Career, Training, Original Maze and Settings. The 2026 calendar is fictional. At your club's fixture, choose **Play match** or simulate it. A schematic top-down match view shows both teams, passing sequences, possession changes and simulated goals as the match clock advances to 65′. It pauses for a playable shot, then resumes the overview to full time. Most chances represent open play using the fixed-ball shot model; the fifth personal fixture is a penalty opportunity. This is not a full football simulation or full eleven-player match. On desktop, aim directly at the goal with the mouse (default), hold the left button for power and release to begin the run-up. The keyboard and touch controls remain available. Confirm the full-time result to update the standings, appearances, highlight goals and simple demo performance rating. Quit or reload without confirming to discard the attempt; other matches remain simulated. Training is a standalone five-shot challenge. Classic Maze and Away Days remain under Original Maze.
 
 Mouse wheel over the pitch: scroll up for a Panenka chip and down for a normal shot. Press P or use the shot-type button as alternatives; the chip has a slower, higher arc.
 
 WASD repositions the player within a bounded approach area before the shot. Use mouse or arrow keys to aim; Space or click to charge. The movement stops during charging and the run-up, leaving the ball fixed in this prototype.
+
+The disabled Online menu entry is a placeholder for possible future work, not an available network mode.

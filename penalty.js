@@ -2,14 +2,15 @@
   "use strict";
   const M=PenaltyModel, get=id=>document.getElementById("pk-"+id);
   const screen=document.getElementById("penalties"), opener=document.getElementById("open-penalties");
-  const pitch=get("pitch"), view=penaltyView(pitch), shoot=get("shoot");
+  const pitch=get("pitch"), view=penaltyView(pitch), overview=MatchOverview.create(pitch), shoot=get("shoot");
   const match=M.series(), keys=new Set();
   const touch=matchMedia("(pointer:coarse)");
   let club, phase="off", start, last, frame, target, shot, plan, input, aimPointer;
   const mouse=get("mouse"), buttons=get("buttons");
   let mouseMode=!touch.matches;
   const C=window.CareerModel, careerToken=new URLSearchParams(location.search).get("highlight"), KEY="virsliga-career-v1";
-  let activeCareer=null, careerMinute=0, careerOutcome=null;
+  let activeCareer=null, careerMinute=0, careerOutcome=null, visualTimeline=null;
+  const introSeconds=10,outroSeconds=5;
   function readCareer(){try{return C.restore(JSON.parse(localStorage.getItem(KEY)));}catch{return C.fresh();}}
   function persistCareer(state){try{localStorage.setItem(KEY,JSON.stringify(state));return true;}catch{return false;}}
   function careerControls(show){
@@ -19,9 +20,9 @@
   function matchClock(minute){
     careerMinute=minute;
     const c=activeCareer, score=C.scoreAt(c.state,c.match,minute,careerOutcome);
-    get("score").textContent=minute+"' · "+score.homeGoals+" – "+score.awayGoals;
+    get("score").textContent=minute+"' · "+score.homeGoals+" - "+score.awayGoals;
     get("dots").replaceChildren();
-    get("match-label").textContent=phase==="ready"||phase==="charge"||phase==="run"||phase==="flight"? (c.match.kind==="penalty"?"Penalty opportunity":"Open-play shot · fixed ball") : C.club(c.match.home).short+" vs "+C.club(c.match.away).short;
+    get("match-label").textContent=phase==="ready"||phase==="charge"||phase==="run"||phase==="flight"? (c.match.kind==="penalty"?"Penalty opportunity":"Open-play shot - fixed ball") : C.club(c.match.home).short+" vs "+C.club(c.match.away).short;
   }
   function finishCareer(){
     const latest=readCareer();
@@ -33,14 +34,14 @@
   function beginCareer(){
     const state=readCareer(), m=C.highlight(state);
     if(!m||state.pending?.matchId!==m.id||state.pending.token!==careerToken){location.replace("career.html");return;}
-    activeCareer={state,match:m};const team=C.club(state.club);
+    activeCareer={state,match:m};visualTimeline=MatchOverview.timeline(minute=>C.scoreAt(state,m,minute,null));const team=C.club(state.club);
     club={name:team.name,primary:team.color,secondary:"#252321"};
     get("team").textContent=club.name;screen.style.setProperty("--team",club.primary);
     get("leave").textContent="Quit match";get("back").textContent="Save result & return";
     get("again").hidden=true;
     showScreen("penalties");screen.classList.add("active");view.resize();match.reset();
     ready();phase="intro";start=last=seconds();careerControls(false);
-    get("feedback").textContent="Simulating match…";matchClock(0);tick();
+    get("feedback").textContent="Kick-off";matchClock(0);tick();
   }
   function setMode(useMouse){
     if(phase!=="ready") return;
@@ -78,7 +79,7 @@
   }
   function ready() {
     phase="ready";
-    if(activeCareer){careerControls(true);get("match-label").textContent=activeCareer.match.kind==="penalty"?"Penalty opportunity":"Open-play shot · fixed ball";}
+    if(activeCareer){careerControls(true);get("match-label").textContent=activeCareer.match.kind==="penalty"?"Penalty opportunity":"Open-play shot - fixed ball";}
     shot=null;
     plan={side:0};
     target=M.aim(0,1.25);
@@ -140,16 +141,24 @@
     shoot.disabled=true;
     get("guide").textContent="Run-up · keep aiming until contact";
   }
+  function renderOverview(minute){
+    const c=activeCareer, data=MatchOverview.sample(visualTimeline,minute);
+    screen.dataset.matchPhase=phase;
+    screen.classList.add("overview");
+    const teams={home:C.club(c.match.home),away:C.club(c.match.away)};
+    if(phase!=="final"){const label=teams[data.goal||data.team].short+" - "+data.event;if(get("feedback").textContent!==label)get("feedback").textContent=label;}
+    overview.render(data,teams);
+  }
   function tick(){
     const now=seconds(), delta=Math.min(.06,now-last);
     last=now;
     let elapsed=now-start;
     if(activeCareer && phase==="intro"){
-      matchClock(Math.min(activeCareer.match.minute,Math.floor(elapsed/2.5*activeCareer.match.minute)));
+      matchClock(Math.min(activeCareer.match.minute,Math.floor(elapsed/introSeconds*activeCareer.match.minute)));
       if(careerMinute===activeCareer.match.minute){ready();elapsed=0;}
     }else if(activeCareer && phase==="outro"){
-      matchClock(Math.min(90,activeCareer.match.minute+Math.floor(elapsed/2*(90-activeCareer.match.minute))));
-      if(careerMinute===90){phase="final";get("feedback").textContent="";const final=C.scoreAt(activeCareer.state,activeCareer.match,90,careerOutcome);get("total").textContent=final.homeGoals+" – "+final.awayGoals+" · "+careerOutcome;get("final").hidden=false;get("back").focus();return;}
+      matchClock(Math.min(90,activeCareer.match.minute+Math.floor(elapsed/outroSeconds*(90-activeCareer.match.minute))));
+      if(careerMinute===90){phase="final";get("feedback").textContent="";const final=C.scoreAt(activeCareer.state,activeCareer.match,90,careerOutcome);get("total").textContent=final.homeGoals+" - "+final.awayGoals+" · "+careerOutcome;renderOverview(90);get("final").hidden=false;get("back").focus();return;}
     }
     if(canAim()){
       const dir=M.aimDirection(keys);
@@ -180,7 +189,7 @@
       get("guide").textContent=activeCareer?"Chance complete":"Attempt "+match.attempts.length+" of 5";
     }
     if(phase==="result" && elapsed>=shot.duration+1.24){
-      if(activeCareer){phase="outro";start=now;careerControls(false);get("feedback").textContent="Finishing match…";}
+      if(activeCareer){phase="outro";start=now;careerControls(false);visualTimeline=MatchOverview.timeline(minute=>C.scoreAt(activeCareer.state,activeCareer.match,minute,careerOutcome));get("feedback").textContent="Finishing match…";}
       else if(match.finished){
         phase="final";
         get("feedback").textContent="";
@@ -195,8 +204,15 @@
     get("fill").style.width=Math.round(strength*100)+"%";
     get("fill").style.background=strength>.85?"#ff7651":strength>.78?"#ffd465":"#a1ee6a";
     get("percent").textContent=Math.round(strength*100)+"%";
-    view.render({club,target,plan,shot,now,approach,walk,walkBlend,run:shot?1:phase==="run"?elapsed/M.runTime:0,
-      flight:shot?(phase==="outro"?shot.duration+1.24:elapsed):0});
+    if(activeCareer&&["intro","outro"].includes(phase)){
+      const minute=phase==="intro"?Math.min(activeCareer.match.minute,elapsed/introSeconds*activeCareer.match.minute):
+        Math.min(90,activeCareer.match.minute+elapsed/outroSeconds*(90-activeCareer.match.minute));
+      renderOverview(minute);
+    }else{
+      screen.classList.remove("overview");screen.dataset.matchPhase=phase;
+      view.render({club,target,plan,shot,now,approach,walk,walkBlend,run:shot?1:phase==="run"?elapsed/M.runTime:0,
+        flight:shot?elapsed:0});
+    }
     frame=requestAnimationFrame(tick);
   }
   opener.onclick=()=>{

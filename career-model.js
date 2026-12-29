@@ -117,7 +117,7 @@
   }
   function finishHighlight(s,token,outcome){
     const m=highlight(s);
-    if(!m||s.pending?.matchId!==m.id||s.pending.token!==token||!["Goal","Miss","Saved"].includes(outcome))return s;
+    if(!m||s.pending?.matchId!==m.id||s.pending.token!==token||!validOutcome(s,m,outcome))return s;
     const simulated=simulate(s);
     return {...simulated,results:{...simulated.results,[m.id]:highlightScore(s,m,outcome)},highlights:{...s.highlights,[m.id]:outcome}};
   }

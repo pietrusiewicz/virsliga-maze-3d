@@ -58,6 +58,9 @@ The project does not copy official crests or trademarks. Player sprites, balls, 
 - `script.js` - raycasting engine, levels, controls, defender AI, sounds, and sprites
 - `game-clock.js` - fixed-step simulation clock
 - `touch-controls.js` - joystick, touchscreen camera and sprint
+- `latvia-map-data.js` - geographic boundary and city coordinates
+- `season-map.js` - SVG travel map and campaign progress
+- `svg-minimap.js` - live SVG maze overview
 - `tests/` - simulation and browser checks
 - `sounds/` - local WAV effects for kickoff, ball collection, tackles, level completion, and the final whistle
 
@@ -66,14 +69,15 @@ The project does not copy official crests or trademarks. Player sprites, balls, 
 HTML, CSS, and vanilla JavaScript. The 3D view is rendered with raycasting on a single `<canvas>`.
 
 
-## Planned expansion — Away Days
+## Away Days — Latvia campaign
 
-- Interactive Latvia campaign map with club cities and stadium destinations.
-- Match-day road trips between cities as the route through the campaign.
-- Stadium challenges, travel progress and a results-based fictional league table.
-- Separate game engine, campaign, opponent behaviour and audio modules.
+Choose **Away Days** to progress from Liepāja through Jelgava and Rīga to Daugavpils. Win the stadium challenge to unlock the next destination, then follow the coach journey on the SVG map and enter the next maze. Each completed challenge earns three fictional points. The original three-level classic mode remains available.
 
-These are planned features, not part of the current playable campaign.
+The campaign uses a geographic outline of Latvia and approximate distances between city centres. Routes are schematic and are not an actual road navigation service. The minimap is rendered as SVG; the first-person raycast scene remains Canvas.
+
+Next ideas: more stadiums, richer matchday challenges, persistent season progress and more distinct environments.
+
+Map data: [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) (1:50m public-domain country boundary) and city-centre coordinates from [GeoNames](https://www.geonames.org/lv/largest-cities-in-latvia.html) (CC BY 4.0).
 
 ## Branding sources
 

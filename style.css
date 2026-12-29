@@ -440,3 +440,60 @@ body {
 }
 
 .institution-name { font-size:1.55rem; line-height:32px; font-weight:900; letter-spacing:.1em; color:#24432f; }
+
+/* Away Days is a navigation map, while the actual 3D scene stays in Canvas. */
+#season-map-screen { background:radial-gradient(ellipse at 20% 20%,#2d4d40,#071713 80%); padding:12px; }
+.season-panel { width:min(940px,100%); max-height:96dvh; overflow:auto; background:#f7f4e9; border:1px solid #d5c6a9; border-radius:14px; padding:24px; color:#19291f; }
+.season-header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+.season-header .kicker { margin-bottom:5px; }
+.season-header h2 { font-size:clamp(1.7rem,5vw,2.7rem); line-height:1; margin:4px 0 8px; }
+.season-header p:not(.kicker) { font-size:.86rem;color:#59635c; }
+#season-summary { background:#173b2c;color:#fcefd7;border-radius:8px;padding:12px;font-weight:800;font-size:.86rem; }
+.season-layout { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(230px,1fr); gap:18px; }
+.map-surface { border-radius:12px; background:#233e44; color:#f8e9cc; padding:10px; align-self:start; }
+#latvia-map { display:block; width:100%; height:auto; overflow:visible; }
+.latvia-outline { fill:#d8c9a7; stroke:#f9e3b2; stroke-width:1.6; stroke-linejoin:round; }
+.journey-segment { fill:none; stroke:#745e4c; stroke-width:3; stroke-dasharray:6 5; stroke-linecap:round; opacity:.5; }
+.journey-segment.next { stroke:#bc543d; stroke-width:4; opacity:1; }
+.journey-segment.traveled { stroke:#337850; stroke-width:4; stroke-dasharray:none; opacity:1; }
+.stadium-marker { cursor:pointer; outline:none; }
+.stadium-marker .marker-ring { fill:none; stroke:transparent; stroke-width:2; }
+.stadium-marker.available .marker-ring,.stadium-marker.selected .marker-ring,.stadium-marker:focus-visible .marker-ring { stroke:#864431; }
+.stadium-marker .marker-core { fill:#c8b692; stroke:#7b6952; stroke-width:2; }
+.stadium-marker.available .marker-core { fill:#a64d37; stroke:#f9d797; }
+.stadium-marker.completed .marker-core { fill:#337850; stroke:#f8edc8; }
+.marker-number { fill:#372f23; font: bold 10px Arial,sans-serif;pointer-events:none; }
+.available .marker-number,.completed .marker-number { fill:white; }
+.city-label { font: bold 13px Arial,sans-serif; fill:#fff4db; paint-order:stroke; stroke:#213a3d; stroke-width:3px; stroke-linejoin:round;pointer-events:none; }
+.coach-marker { pointer-events:none; }
+.coach-marker rect { fill:#f9f0d7;stroke:#43342a;stroke-width:1.3; }
+.coach-marker circle { fill:#1b2926; }
+.coach-window { fill:#568191; }
+.map-key { display:flex;justify-content:center;flex-wrap:wrap;gap:12px;font-size:.75rem; }
+.map-attribution { font-size:.65rem; opacity:.75;text-align:center;margin:8px 0 0; }
+.season-details { display:flex; flex-direction:column; gap:12px; }
+#season-stops { display:grid; gap:8px; }
+.route-stop { display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:8px; align-items:center; text-align:left; border:1px solid #d9cdb5; background:#fffaf0; color:#28392c; padding:10px; border-radius:6px; cursor:pointer; font:inherit; }
+.route-stop span { display:grid; place-items:center; border-radius:50%; width:24px; height:24px; background:#d8c9a7; }
+.route-stop b { font-size:.78rem; }
+.route-stop small { font-size:.68rem; }
+.route-stop.selected { border-color:#a64d37; box-shadow:0 0 0 1px #a64d37; }
+.route-stop.available span { background:#a64d37;color:white; }
+.route-stop.completed span { background:#337850;color:white; }
+.route-stop.locked { opacity:.64; }
+#route-info { min-height:32px; font-size:.83rem;color:#5a625a;line-height:1.35; }
+#travel-button { margin:0; }
+#travel-button:disabled { opacity:.45;cursor:default;transform:none; }
+.season-bottom { display:flex;gap:8px; }
+.season-bottom button { margin:0; font-size:.8rem; }
+#svg-minimap { position:absolute; bottom:14px; right:14px; width:clamp(92px,10vw,140px); height:auto; max-height:140px; background:#071713b3; border:2px solid #f6f1dc66; border-radius:6px; pointer-events:none; overflow:hidden; }
+#game-screen.touch-mode #svg-minimap { width:73px; bottom:12px;right:12px; }
+@media(max-width:680px){
+  .season-panel { padding:14px; }
+  .season-layout { grid-template-columns:1fr;gap:10px; }
+  .season-header { margin-bottom:10px; }
+  .season-header h2 {font-size:1.55rem;}
+  .route-stop {padding:7px;}
+  #season-stops {gap:5px;}
+  .map-surface {padding:6px;}
+}

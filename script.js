@@ -32,6 +32,7 @@ const screens = {
   instructions: document.getElementById("instructions-menu"),
   rules: document.getElementById("rules-menu"),
   about: document.getElementById("about-menu"),
+  map: document.getElementById("season-map-screen"),
   game: document.getElementById("game-screen"),
 };
 const clubSelect = document.getElementById("club-select");
@@ -61,6 +62,11 @@ document.addEventListener("click", (event) => {
   if (action === "start") {
     showScreen("game");
     startGame();
+  } else if (action === "away-days") {
+    seasonMap.show();
+    showScreen("map");
+  } else if (action === "new-season") {
+    seasonMap.reset();
   } else if (action === "cycle-difficulty") {
     cycleDifficulty();
   } else if (action === "show-instructions") {
@@ -70,6 +76,7 @@ document.addEventListener("click", (event) => {
   } else if (action === "show-rules") {
     showScreen("rules");
   } else if (action === "back-to-main") {
+    seasonMap.cancel();
     showScreen("main");
   }
 });
@@ -90,8 +97,7 @@ function applyDifficultyToGhosts() {
 
 // The "Quit" button inside the game returns to the main menu.
 document.getElementById("hud-quit").addEventListener("click", () => {
-  stopGame();
-  showScreen("main");
+  returnToMenu();
 });
 
 clubSelect.addEventListener("change", () => {
@@ -163,13 +169,28 @@ const LEVELS = [
     "#############",
   ],
 
-  // The full original project had harder levels after this point.
-  // This version keeps the campaign short enough to finish comfortably.
+  // Fourth challenge, available in the Away Days route only.
+  [
+    "#############",
+    "#S  #   C #E#",
+    "### # ### # #",
+    "# # #C  #   #",
+    "# # # # #####",
+    "#   # #     #",
+    "# ######### #",
+    "# #       # #",
+    "# ### ### # #",
+    "#C    # #C# #",
+    "####### # # #",
+    "#   G       #",
+    "#############",
+  ],
 ];
 
 // How fast rival defenders move on each level (maze squares per 60 Hz simulation tick).
 // The player moves at 0.04 and can sprint, so defenders stay beatable.
-const GHOST_SPEEDS = [0.006, 0.011, 0.016];
+const CLASSIC_LEVEL_COUNT = 3;
+const GHOST_SPEEDS = [0.006, 0.011, 0.016, 0.017];
 
 // Fictional kit palettes inspired by the current 2026 Virsliga clubs.
 // No official crests are copied; the game uses simple original colors.
@@ -492,6 +513,26 @@ function stopSounds() {
    ===================================================================== */
 
 let currentLevel = 0;
+let runMode = "classic";
+const seasonMap = VirsligaSeason.createMap({
+  svg: document.getElementById("latvia-map"),
+  data: LATVIA_MAP,
+  routeInfo: document.getElementById("route-info"),
+  stopList: document.getElementById("season-stops"),
+  travelButton: document.getElementById("travel-button"),
+  summary: document.getElementById("season-summary"),
+  onEnter(index){showScreen("game");startGame("away",index);}
+});
+const minimap = VirsligaMinimap.create(document.getElementById("svg-minimap"));
+function activeClub() {
+  const name=runMode==="away"?LATVIA_MAP.stops[currentLevel]?.club:null;
+  return CLUBS.find(c=>c.name===name)||CLUBS[currentLevel % CLUBS.length];
+}
+function returnToMenu(){
+  stopGame();
+  if(runMode==="away"){seasonMap.show();showScreen("map");}
+  else {currentLevel=0;showScreen("main");}
+}
 let mapGrid = null; // the current level's text map
 let paused = false; // true while a message ("Level Complete!") shows
 let animationId = null; // id of the game loop, so we can stop it
@@ -617,6 +658,7 @@ function buildLevel(levelIndex) {
   }
 
   respawnPlayer();
+  minimap.mount(mapGrid,activeClub().wall,exitCell,coins,ghosts);
 }
 
 // Put the player at the start square, facing east (into the open maze).
@@ -742,9 +784,7 @@ function onPlayerCaught() {
   showMessage("A rival defender won the ball. Game over!");
   transitionTimer = setTimeout(() => {
     hideMessage();
-    stopGame();
-    showScreen("main");
-    currentLevel = 0;
+    returnToMenu();
   }, 2500);
 }
 
@@ -951,7 +991,7 @@ function checkExit() {
    ===================================================================== */
 
 function render() {
-  const club = CLUBS[currentLevel % CLUBS.length];
+  const club = activeClub();
   // Where the ground meets the sky. Looking up/down moves this line.
   const horizon = H * (0.5 + player.pitch);
   // Eye height: half a wall up, like a steady first-person camera.
@@ -1205,41 +1245,7 @@ function drawSprites(horizon, eye, dirX, dirZ, planeX, planeZ) {
 // A little map in the corner so young players don't get lost.
 // It shows the walls, the coins, the door, the ghosts, and you.
 function drawMinimap() {
-  const club = CLUBS[currentLevel % CLUBS.length];
-  const scale = 5; // pixels per maze square
-  const mw = mapGrid[0].length * scale;
-  const mh = mapGrid.length * scale;
-  const ox = W - mw - 10; // bottom-right corner, with a small margin
-  const oy = H - mh - 10;
-
-  // Dark see-through background so the map is readable over the 3D view.
-  ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
-  ctx.fillRect(ox - 3, oy - 3, mw + 6, mh + 6);
-
-  for (let row = 0; row < mapGrid.length; row++) {
-    for (let col = 0; col < mapGrid[row].length; col++) {
-      const ch = mapGrid[row][col];
-      if (ch === "#") ctx.fillStyle = club.wall;
-      else if (ch === "P") ctx.fillStyle = "#f0c24d";
-      else if (ch === "E") ctx.fillStyle = doorIsOpen() ? "#51cf66" : "#ff6b6b";
-      else continue; // open floor stays dark
-      ctx.fillRect(ox + col * scale, oy + row * scale, scale, scale);
-    }
-  }
-
-  // Balls, rival defenders, and the player.
-  ctx.fillStyle = "#f7f7f2";
-  for (const c of coins) {
-    ctx.fillRect(ox + c.x * scale - 1, oy + c.z * scale - 1, 3, 3);
-  }
-  ctx.fillStyle = "#d12d35";
-  for (const g of ghosts) {
-    ctx.fillRect(ox + g.x * scale - 2, oy + g.z * scale - 2, 4, 4);
-  }
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.arc(ox + player.x * scale, oy + player.z * scale, 2.5, 0, Math.PI * 2);
-  ctx.fill();
+  minimap.update(coins,ghosts,player,doorIsOpen());
 }
 
 /* =====================================================================
@@ -1276,12 +1282,27 @@ function loadLevel(index) {
 
 // Advance to the next level, or show the win screen if there are no more.
 function nextLevel() {
+  if (runMode === "away") {
+    paused = true;
+    resetInput();clearTimers();stopSounds();
+    document.exitPointerLock?.();
+    seasonMap.complete(currentLevel);
+    if(seasonMap.finished()) {
+      playFinalWhistleSound();
+      showMessage("Away Days complete! All four stadiums won.");
+    } else {
+      playLatvianLevelShout();
+      showMessage(LATVIA_MAP.stops[currentLevel].city+" cleared! Next destination unlocked.");
+    }
+    transitionTimer=setTimeout(returnToMenu,1800);
+    return;
+  }
   paused = true; // freeze while the message shows
   resetInput();
   clearTimers();
   currentLevel++;
 
-  if (currentLevel >= LEVELS.length) {
+  if (currentLevel >= CLASSIC_LEVEL_COUNT) {
     // The player beat the final level. Congratulate and return to menu.
     document.exitPointerLock?.();
     stopSounds();
@@ -1315,7 +1336,7 @@ function updateHud() {
   document.getElementById("difficulty-cycle").textContent = `Difficulty: ${difficultyLabel}`;
   document.getElementById("hud-level").textContent = currentLevel + 1; // humans count from 1
   document.getElementById("hud-player-club").textContent = PLAYER_CLUB.name;
-  document.getElementById("hud-club").textContent = CLUBS[currentLevel % CLUBS.length].name;
+  document.getElementById("hud-club").textContent = activeClub().name;
   document.getElementById("hud-coins").textContent = coinsTotal - coins.length;
   document.getElementById("hud-total").textContent = coinsTotal;
   document.getElementById("hud-gate").textContent =
@@ -1326,6 +1347,24 @@ function updateHud() {
 }
 
 function updateLeagueTable() {
+  const title=document.querySelector(".table-title");
+  if(runMode==="away"){
+    title.textContent="Away Days";
+    const rows=[
+      {rank:"⚑", club:PLAYER_CLUB.name, note:seasonMap.points()+" pts"},
+      {rank:"✓", club:"Stadiums", note:seasonMap.progress()+"/"+LATVIA_MAP.stops.length},
+      {rank:"→", club:LATVIA_MAP.stops[currentLevel]?.city||"Latvia",note:"Match"},
+    ];
+    rows.forEach((row,i)=>{
+      document.getElementById("table-rank-"+i).textContent=row.rank;
+      document.getElementById("table-club-"+i).textContent=row.club;
+      document.getElementById("table-note-"+i).textContent=row.note;
+      const element=document.getElementById("table-row-"+i);
+      element.classList.toggle("leader",i===0);element.classList.toggle("player-club",i===0);
+    });
+    return;
+  }
+  title.textContent="Live Table";
   const playerProgress = [
     { rank: 6, note: "climbing" },
     { rank: 3, note: "up to 3rd" },
@@ -1370,8 +1409,9 @@ function hideMessage() {
    PART 13 — START / STOP THE WHOLE GAME
    ===================================================================== */
 
-function startGame() {
-  currentLevel = 0;
+function startGame(mode="classic",index=0) {
+  runMode = mode;
+  currentLevel = index;
   paused = false;
   clearTimers();
   resetInput();

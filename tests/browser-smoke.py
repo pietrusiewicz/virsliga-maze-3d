@@ -20,6 +20,29 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
         page.get_by_role("button",name="About / Erasmus+ BIP").click()
         assert page.get_by_text("From Elbląg to Liepāja").is_visible()
         page.get_by_role("button",name="Back to Menu").click()
+        # Campaign map, locked city, unlocked first destination, actual stage transition.
+        page.get_by_role("button",name="Away Days · Latvia").click()
+        assert page.locator("#latvia-map .stadium-marker").count()==4
+        page.locator("#season-stops .route-stop").nth(2).click()
+        assert page.locator("#travel-button").is_disabled()
+        page.locator("#season-stops .route-stop").first.click()
+        page.screenshot(path=str(screenshots/("map-mobile.png" if mobile else "map-desktop.png")))
+        page.locator("#travel-button").click()
+        page.wait_for_function("runMode==='away' && animationId!==null")
+        assert page.locator("#svg-minimap").is_visible()
+        assert "Liepaja" in page.locator("#hud-club").inner_text()
+        # Exercise the actual transition handler without having to solve the first maze in the smoke test.
+        page.evaluate("nextLevel()")
+        page.wait_for_selector("#season-map-screen.active",timeout=6000)
+        assert page.locator("#season-summary").inner_text().startswith("1 / 4")
+        assert page.locator("#travel-button").inner_text()=="Travel by coach"
+        page.locator("#travel-button").click()
+        page.wait_for_function("document.querySelector('#travel-button').textContent==='Enter stadium'",timeout=6000)
+        page.locator("#travel-button").click()
+        page.wait_for_function("runMode==='away' && currentLevel===1 && animationId!==null")
+        assert page.locator("#hud-club").inner_text()=="FS Jelgava"
+        page.get_by_role("button",name="Quit").click()
+        page.get_by_role("button",name="Back",exact=True).click()
         page.get_by_role("button",name="Start Game").click()
         page.wait_for_function("animationId !== null && mapGrid !== null")
         start=page.evaluate("player.x")

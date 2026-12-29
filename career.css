@@ -30,3 +30,7 @@ body{background:radial-gradient(ellipse at 70% -12%,#89533b66 0,transparent 55%)
 @media(max-width:370px){.travel-head h2{font-size:18px}.travel-map{height:145px}.player-record span{font-size:10px}.travel-chip{font-size:9px}}
 
 .career-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 16px}.career-nav a{background:#3a2f26;border:1px solid #6c5241;border-radius:4px;padding:8px 4px;font-size:12px;font-weight:750;text-align:center;color:#f5d2b7}.career-nav a:hover,.career-nav a:focus-visible{background:#654332;color:#fff4e5}#player-profile,#training-section,#career-calendar,#career-table{scroll-margin:18px}
+
+/* Flat graphite and a discreet geographic watermark, rather than decorative gradients. */
+body{background:#1b1917;isolation:isolate}.career-bg{position:fixed;inset:auto -12vw -17vh auto;width:85vw;height:auto;z-index:-1;pointer-events:none;opacity:.13}.career-bg path{fill:none;stroke:#ad8265;stroke-width:1.75;stroke-linejoin:round}.card{background:#27231f}.travel{background:#211e1a}.player-avatar{background:#2c2520}.notice{background:#231f1b}.topbar{background:#1d1b19}.calendar-grid button{background:#302922}
+@media(max-width:780px){.career-bg{width:128vw;right:-40vw;bottom:0}}

@@ -34,3 +34,5 @@ body{background:radial-gradient(ellipse at 70% -12%,#89533b66 0,transparent 55%)
 /* Flat graphite and a discreet geographic watermark, rather than decorative gradients. */
 body{background:#1b1917;isolation:isolate}.career-bg{position:fixed;inset:auto -12vw -17vh auto;width:85vw;height:auto;z-index:-1;pointer-events:none;opacity:.13}.career-bg path{fill:none;stroke:#ad8265;stroke-width:1.75;stroke-linejoin:round}.card{background:#27231f}.travel{background:#211e1a}.player-avatar{background:#2c2520}.notice{background:#231f1b}.topbar{background:#1d1b19}.calendar-grid button{background:#302922}
 @media(max-width:780px){.career-bg{width:128vw;right:-40vw;bottom:0}}
+
+.card,.topbar,.live-dot{box-shadow:none}.player-avatar svg{filter:none}.career-bg{inset:auto 0 0 auto;max-width:100vw}@media(max-width:780px){.career-bg{width:100vw;right:0}}

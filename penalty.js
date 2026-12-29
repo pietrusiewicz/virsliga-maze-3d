@@ -8,6 +8,40 @@
   let club, phase="off", start, last, frame, target, shot, plan, input, aimPointer;
   const mouse=get("mouse"), buttons=get("buttons");
   let mouseMode=false;
+  const C=window.CareerModel, careerToken=new URLSearchParams(location.search).get("highlight"), KEY="virsliga-career-v1";
+  let activeCareer=null, careerMinute=0, careerOutcome=null;
+  function readCareer(){try{return C.restore(JSON.parse(localStorage.getItem(KEY)));}catch{return C.fresh();}}
+  function persistCareer(state){try{localStorage.setItem(KEY,JSON.stringify(state));return true;}catch{return false;}}
+  function careerControls(show){
+    document.getElementById("pk-controls").style.visibility=show?"":"hidden";
+    screen.querySelector(".pk-bottom").style.visibility=show?"":"hidden";
+  }
+  function matchClock(minute){
+    careerMinute=minute;
+    const c=activeCareer, score=C.scoreAt(c.state,c.match,minute,careerOutcome);
+    get("score").textContent=minute+"' · "+score.homeGoals+" – "+score.awayGoals;
+    get("dots").replaceChildren();
+    get("match-label").textContent=phase==="ready"||phase==="charge"||phase==="run"||phase==="flight"? (c.match.kind==="penalty"?"Penalty opportunity":"Open-play shot · fixed ball") : C.club(c.match.home).short+" vs "+C.club(c.match.away).short;
+  }
+  function finishCareer(){
+    const latest=readCareer();
+    const next=C.finishHighlight(latest,careerToken,careerOutcome);
+    if(next===latest){location.replace("career.html");return;}
+    if(persistCareer(next))location.replace("career.html");
+    else get("total").textContent="Unable to save. Please try again.";
+  }
+  function beginCareer(){
+    const state=readCareer(), m=C.highlight(state);
+    if(!m||state.pending?.matchId!==m.id||state.pending.token!==careerToken){location.replace("career.html");return;}
+    activeCareer={state,match:m};const team=C.club(state.club);
+    club={name:team.name,primary:team.color,secondary:"#252321"};
+    get("team").textContent=club.name;screen.style.setProperty("--team",club.primary);
+    get("leave").textContent="Quit match";get("back").textContent="Save result & return";
+    get("again").hidden=true;
+    showScreen("penalties");screen.classList.add("active");view.resize();match.reset();
+    ready();phase="intro";start=last=seconds();careerControls(false);
+    get("feedback").textContent="Simulating match…";matchClock(0);tick();
+  }
   function setMode(useMouse){
     if(phase!=="ready") return;
     mouseMode=useMouse;
@@ -23,6 +57,7 @@
   const seconds=()=>performance.now()/1000;
   const canAim=()=>["ready","charge","run"].includes(phase);
   function score() {
+    if(activeCareer){matchClock(careerMinute);return;}
     get("score").textContent=match.score+" / 5";
     const dots=get("dots");
     dots.replaceChildren();
@@ -35,6 +70,7 @@
   }
   function ready() {
     phase="ready";
+    if(activeCareer){careerControls(true);get("match-label").textContent=activeCareer.match.kind==="penalty"?"Penalty opportunity":"Open-play shot · fixed ball";}
     shot=null;
     plan={side:0};
     target=M.aim(0,1.25);
@@ -63,6 +99,7 @@
   }
   function exit(){
     cancelAnimationFrame(frame);
+    if(activeCareer){const latest=readCareer();const next=C.cancelHighlight(latest,careerToken);if(next!==latest)persistCareer(next);location.replace("career.html");return;}
     phase="off";
     keys.clear();
     screen.classList.remove("active");
@@ -94,6 +131,13 @@
     const now=seconds(), delta=Math.min(.06,now-last);
     last=now;
     let elapsed=now-start;
+    if(activeCareer && phase==="intro"){
+      matchClock(Math.min(activeCareer.match.minute,Math.floor(elapsed/2.5*activeCareer.match.minute)));
+      if(careerMinute===activeCareer.match.minute){ready();elapsed=0;}
+    }else if(activeCareer && phase==="outro"){
+      matchClock(Math.min(90,activeCareer.match.minute+Math.floor(elapsed/2*(90-activeCareer.match.minute))));
+      if(careerMinute===90){phase="final";get("feedback").textContent="";const final=C.scoreAt(activeCareer.state,activeCareer.match,90,careerOutcome);get("total").textContent=final.homeGoals+" – "+final.awayGoals+" · "+careerOutcome;get("final").hidden=false;get("back").focus();return;}
+    }
     if(canAim()){
       const dir=M.direction(keys);
       target=M.aim(target.x+dir.x*delta*3.3,target.y+dir.y*delta*1.65);
@@ -109,13 +153,15 @@
     }
     if(phase==="flight" && elapsed>=shot.duration){
       match.record(shot.result);
+      if(activeCareer)careerOutcome=shot.result;
       score();
       phase="result";
       get("feedback").textContent=shot.result==="Goal"?"GOAL!":shot.result;
-      get("guide").textContent="Attempt "+match.attempts.length+" of 5";
+      get("guide").textContent=activeCareer?"Chance complete":"Attempt "+match.attempts.length+" of 5";
     }
     if(phase==="result" && elapsed>=shot.duration+1.24){
-      if(match.finished){
+      if(activeCareer){phase="outro";start=now;careerControls(false);get("feedback").textContent="Finishing match…";}
+      else if(match.finished){
         phase="final";
         get("feedback").textContent="";
         get("total").textContent=match.score+" / 5 goals";
@@ -123,14 +169,14 @@
         get("again").focus();
         return;
       }
-      ready();
+      else ready();
     }
     get("needle").style.left=(50+accuracy*49)+"%";
     get("fill").style.width=Math.round(strength*100)+"%";
     get("fill").style.background=strength>.85?"#ff7651":strength>.78?"#ffd465":"#a1ee6a";
     get("percent").textContent=Math.round(strength*100)+"%";
     view.render({club,target,plan,shot,now,run:shot?1:phase==="run"?elapsed/M.runTime:0,
-      flight:shot?elapsed:0});
+      flight:shot?(phase==="outro"?shot.duration+1.24:elapsed):0});
     frame=requestAnimationFrame(tick);
   }
   opener.onclick=()=>{
@@ -141,7 +187,8 @@
     screen.classList.add("active");
     restart();
   };
-  get("leave").onclick=get("back").onclick=exit;
+  get("leave").onclick=exit;
+  get("back").onclick=()=>activeCareer&&phase==="final"?finishCareer():exit();
   get("again").onclick=restart;
   window.addEventListener("keydown",e=>{
     if(phase==="off") return;
@@ -206,5 +253,5 @@
     element.onpointercancel=lostPointer;
     element.onlostpointercapture=lostPointer;
   }
-  if(new URLSearchParams(location.search).get("training")==="penalties") opener.click();
+  if(careerToken)beginCareer();else if(new URLSearchParams(location.search).get("training")==="penalties") opener.click();
 })();

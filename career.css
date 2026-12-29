@@ -6,3 +6,5 @@
 @media(min-width:1200px){.dash{grid-template-columns:1.1fr 1fr}.poly{height:160px}.calendar-grid button{height:44px}}
 @media(max-width:780px){.dash{grid-template-columns:1fr}.road{flex-direction:column;align-items:stretch}.ladder{gap:4px}.season-strip{align-items:flex-start;flex-direction:column;gap:12px}.club-picker{width:100%;min-width:0}.club-picker span{text-align:left}.top-label{display:none}.calendar-grid button{height:42px}.hero-body{padding:15px}.card{padding:14px}.hero{padding:0}.poly{height:125px}}
 @media(max-width:370px){.shell{padding:14px 10px}.calendar-grid button{height:35px;font-size:11px}.daynames{font-size:8px}.month-nav button{padding:4px 7px}.card-head h2{font-size:19px}.ladder{gap:2px}.level{min-width:0;padding:9px 6px}.level strong{font-size:13px}td,th{padding-left:4px;padding-right:4px}footer{align-items:flex-start}}
+
+.player-record{display:flex;gap:.45rem;margin:0 0 .85rem}.player-record>div{flex:1;background:#252321;border:1px solid #594235;border-radius:5px;padding:.65rem .45rem;text-align:center}.player-record strong{display:block;color:#ffb4a5;font-size:1.35rem}.player-record span{display:block;color:#f7e6d3;font-size:.72rem}

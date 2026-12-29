@@ -539,3 +539,20 @@ body {
 /* Independent career dashboard entry; existing mode controls are unchanged. */
 .career-entry { text-align: center; text-decoration: none; background: #ff8d79; border-color: #ffb4a5; color: #281c16; }
 .career-entry:hover { background: #ffb4a5; border-color: #ffd2c5; }
+
+/* Compact original main menu; game panels and HUD retain legacy styles. */
+#main-menu .panel{background:#252321;color:#f7e6d3;border-color:#594235;max-height:92dvh;overflow:auto}
+#main-menu .title,#main-menu .subtitle{color:#f7e6d3}
+#main-menu .kicker{color:#ffb4a5}
+#main-menu .btn{background:#352c27;color:#f7e6d3;border:1px solid #594235;text-decoration:none}
+#main-menu .career-entry{display:block;background:#ff8d79;color:#161513;border-color:#ffb4a5}
+#main-menu .menu-extra{margin-top:8px;border:1px solid #594235;border-radius:6px;padding:3px 8px;text-align:left}
+#main-menu summary{cursor:pointer;padding:12px;color:#f7e6d3;font-weight:700}
+#main-menu .club-picker{color:#f7e6d3}
+#main-menu .menu-extra .btn{margin-top:5px}
+
+#main-menu .panel{position:relative}
+#main-menu #game-settings{position:absolute;right:9px;top:5px;border:0;margin:0;padding:0;z-index:2}
+#main-menu #game-settings summary{font-size:1.15rem;list-style:none;padding:9px 11px;text-align:right}#main-menu #game-settings summary::-webkit-details-marker{display:none}
+#main-menu #game-settings[open]{background:#252321;border:1px solid #594235;border-radius:6px;padding:8px;width:min(290px,calc(100% - 18px));box-shadow:0 12px 30px #161513aa}
+#main-menu #game-settings[open] summary{color:#ffb4a5}

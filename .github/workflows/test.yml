@@ -1,7 +1,7 @@
 name: Virsliga Maze 3D tests
 on:
   push:
-    branches: [main, 'release/0.2', 'feature/penalty-shootout', 'feature/career-calendar']
+    branches: [main, 'release/0.2', 'feature/penalty-shootout', 'feature/career-calendar', 'feature/player-career-highlights']
   pull_request:
 permissions:
   contents: read
@@ -26,6 +26,7 @@ jobs:
       - run: node tests/penalty-smoke.cjs
       - run: node tests/campaign.cjs
       - run: node tests/career-smoke.cjs
+      - run: node tests/highlights-smoke.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: project-pages

@@ -8,7 +8,7 @@
   let notice="";
   const dateText=(day,options={day:"numeric",month:"long",year:"numeric"}) => new Intl.DateTimeFormat("en-GB",{...options,timeZone:"UTC"}).format(new Date(day+"T00:00:00Z"));
   const text=(tag,content,cls)=>{let e=document.createElement(tag);e.textContent=content;if(cls)e.className=cls;return e;};
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{/* File URLs and private browsing may not allow storage. */}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));return true;}catch{return false;}}
   function moveToDate(){selected=state.day;shown=new Date(state.day+"T00:00:00Z");}
   function changeState(next,message){
     state=next;save();moveToDate();notice=message||"";render();
@@ -39,9 +39,11 @@
     $("advance-fixture").disabled=!round||today;
     $("advance-fixture").textContent=round&&match&&round.day<match.day?"Advance to next league round →":"Advance to next fixture →";
     $("advance-day").disabled=!!today||state.day===M.END;
+    const chance=M.highlight(state);
+    $("play-highlight").hidden=!chance;
     $("simulate-round").hidden=!today;
     $("simulate-round").textContent=today&&ownMatch(round)?"Simulate match & league round":"Simulate league round (club bye)";
-    $("career-status").textContent=notice || (today?"Matchday! Resolve this simulated round to continue.":"Advance time with the calendar, or open training.");
+    $("career-status").textContent=notice || (today?(chance?"Matchday! Play a shooting opportunity during the match, or simulate the round.":"Matchday! Simulate this league round to continue."):"Advance time with the calendar, or open training.");
   }
   function renderCalendar(){
     let year=shown.getUTCFullYear(),month=shown.getUTCMonth();
@@ -67,7 +69,7 @@
     if(ev.type==="training")desc=ev.finished?"Training session recorded.":"Scheduled training session.";
     if(ev.type==="bye")desc="League round "+ev.round.number+" — your club has a bye."+(ev.finished?" Results complete.":"");
     if(ev.type==="match"){
-      const m=ev.match,res=state.results[m.id];desc=M.club(m.home).name+" vs "+M.club(m.away).name+" · Round "+ev.round.number+(res?" · "+res.homeGoals+"–"+res.awayGoals+" (simulated)":"");
+      const m=ev.match,res=state.results[m.id];desc=M.club(m.home).name+" vs "+M.club(m.away).name+" · Round "+ev.round.number+(res?" · "+res.homeGoals+"–"+res.awayGoals+(state.highlights[m.id]?" (highlight played)":" (simulated)"):"");
     }
     if(selected<M.START||selected>M.END)desc="Outside the playable 2026 calendar.";
     $("selected-event").textContent=desc;
@@ -93,12 +95,14 @@
   }
   function renderClub(){
     $("training-count").textContent=state.trainingDays.length+" TRAINING";
+    const p=M.playerStats(state), record=$("player-record");record.replaceChildren();
+    for(const [label,value] of [["Appearances",p.appearances],["Goals scored",p.goals],["Avg. rating",p.rating===null?"—":p.rating.toFixed(1)]]){const e=text("div","");e.append(text("strong",String(value)),text("span",label));record.append(e);}
     const today=M.dayEvent(state,state.day);
     $("record-training").disabled=today.type!=="training"||today.finished;
     $("record-training").textContent=today.type==="training"&&today.finished?"Training recorded":"Record today's training";
     const list=$("inbox"), round=M.nextRound(state), match=M.nextMatch(state);
     list.replaceChildren(message("Welcome to "+M.club(state.club).name,"Club staff: prepare for the 2026 regional competition. Keep track of fixtures in the season planner."));
-    if(round&&round.day===state.day)list.append(message("League round "+round.number,"Matchday briefing: "+(ownMatch(round)?"your team is playing.":"your team has a bye.")+" Simulate this round to update the standings."));
+    if(round&&round.day===state.day)list.append(message("League round "+round.number,"Matchday briefing: "+(ownMatch(round)?"your team is playing.":"your team has a bye.")+" Play the available chance or simulate this round to update the standings."));
     else if(match)list.append(message("Scouting report", "Next fixture on "+dateText(match.day,{day:"numeric",month:"short"})+". The generated schedule is an educational example."));
     if(state.trainingDays.length)list.append(message("Training report",state.trainingDays.length+" session"+(state.trainingDays.length===1?"":"s")+" recorded. Open penalty practice separately to improve your controls."));
     if(!M.nextRound(state))list.append(message("End-of-season review","All league rounds resolved. Thanks for playing this career preview."));
@@ -118,6 +122,13 @@
   $("today").onclick=()=>{moveToDate();renderCalendar();};
   $("advance-day").onclick=()=>changeState(M.advance(state),"Calendar advanced.");
   $("advance-fixture").onclick=()=>{const r=M.nextRound(state);if(r)changeState(M.advance(state,r.day),"Advanced to league round "+r.number+".");};
+  $("play-highlight").onclick=()=>{
+    const token=crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
+    const before=state;state=M.startHighlight(state,token);
+    if(state===before)return;
+    if(!save()){state=before;notice="Browser storage unavailable. Simulate this match instead.";render();return;}
+    location.href="index.html?highlight="+encodeURIComponent(token);
+  };
   $("simulate-round").onclick=()=>{const r=M.nextRound(state),match=ownMatch(r);const s=M.simulate(state);const res=match&&s.results[match.id];changeState(s,res?"Simulated result: "+M.club(match.home).name+" "+res.homeGoals+"–"+res.awayGoals+" "+M.club(match.away).name+".":"League round simulated; your club had a bye.");};
   $("record-training").onclick=()=>changeState(M.train(state),"Training recorded.");
   $("reset-career").onclick=()=>{if(window.confirm("Reset this career to 1 April 2026?"))changeState(M.fresh(state.club),"Career reset.");};

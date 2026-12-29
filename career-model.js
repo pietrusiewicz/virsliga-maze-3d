@@ -40,7 +40,7 @@
   }
   const ROUNDS = schedule();
   function fresh(id="talsi") {
-    return {version:1, club:club(id)?id:"talsi", day:START, results:{}, trainingDays:[]};
+    return {version:1, club:club(id)?id:"talsi", day:START, results:{}, trainingDays:[], highlights:{}, pending:null};
   }
   function resultFor(match){
     // Deterministic fictional score, stable across reloads. No external match data.
@@ -56,12 +56,68 @@
     for(const r of ROUNDS) {
       // Only accept complete prior rounds with reproducible scores.
       if(r.day>s.day || !r.matches.every(m=>raw.results && Object.prototype.hasOwnProperty.call(raw.results,m.id)))continue;
-      for(const m of r.matches)s.results[m.id]=resultFor(m);
+      for(const m of r.matches){
+        const outcome=raw.highlights?.[m.id];
+        if(isHighlight(s,m) && ["Goal","Miss","Saved"].includes(outcome)){
+          s.highlights[m.id]=outcome;s.results[m.id]=highlightScore(s,m,outcome);
+        }else s.results[m.id]=resultFor(m);
+      }
     }
     // A corrupted save must never have progressed past an unresolved round.
     const pending=ROUNDS.find(r=>r.day<s.day && !complete(s,r));
-    if(pending){s.day=pending.day;for(const r of ROUNDS.filter(x=>x.day>pending.day))for(const m of r.matches)delete s.results[m.id];s.trainingDays=s.trainingDays.filter(d=>d<=s.day);}
+    if(pending){s.day=pending.day;for(const r of ROUNDS.filter(x=>x.day>pending.day))for(const m of r.matches)delete s.results[m.id];s.trainingDays=s.trainingDays.filter(d=>d<=s.day);for(const id of Object.keys(s.highlights))if(!s.results[id])delete s.highlights[id];}
+    const candidate=highlight(s);
+    if(candidate && raw.pending?.matchId===candidate.id && validToken(raw.pending.token))s.pending={matchId:candidate.id,token:raw.pending.token};
     return s;
+  }
+  function validToken(value){return typeof value==="string"&&/^[a-f0-9-]{16,64}$/i.test(value);}
+  function isHighlight(s,m){
+    const games=ROUNDS.flatMap(r=>r.matches).filter(x=>x.home===s.club||x.away===s.club);
+    const n=games.findIndex(x=>x.id===m.id);
+    return n>=0;
+  }
+  function highlight(s){
+    const r=nextRound(s);
+    if(!r||r.day!==s.day)return null;
+    const m=r.matches.find(x=>(x.home===s.club||x.away===s.club)&&isHighlight(s,x));
+    return m?{...m,kind:highlightKind(s,m),minute:65}:null;
+  }
+  function highlightKind(s,m){
+    const games=ROUNDS.flatMap(r=>r.matches).filter(x=>x.home===s.club||x.away===s.club);
+    return games.findIndex(x=>x.id===m.id)===4?"penalty":"shot";
+  }
+  function scoreAt(s,m,minute,outcome){
+    const base=resultFor(m), times=[17,44,80];
+    const homeGoals=times.slice(0,base.homeGoals).filter(t=>t<=minute).length;
+    const awayGoals=times.slice(0,base.awayGoals).filter(t=>t+3<=minute).length;
+    return {homeGoals:homeGoals+Number(minute>=65&&outcome==="Goal"&&s.club===m.home),awayGoals:awayGoals+Number(minute>=65&&outcome==="Goal"&&s.club===m.away)};
+  }
+  function highlightScore(s,m,outcome){
+    const base=resultFor(m);
+    // Ordinary goals are simulated; only the playable chance contributes the player's goal.
+    if(outcome==="Goal"){
+      if(s.club===m.home)base.homeGoals++;
+      else base.awayGoals++;
+    }
+    return base;
+  }
+  function startHighlight(s,token){
+    const m=highlight(s);return m&&validToken(token)?{...s,pending:{matchId:m.id,token}}:s;
+  }
+  function cancelHighlight(s,token){
+    return s.pending?.token===token?{...s,pending:null}:s;
+  }
+  function finishHighlight(s,token,outcome){
+    const m=highlight(s);
+    if(!m||s.pending?.matchId!==m.id||s.pending.token!==token||!["Goal","Miss","Saved"].includes(outcome))return s;
+    const simulated=simulate(s);
+    return {...simulated,results:{...simulated.results,[m.id]:highlightScore(s,m,outcome)},highlights:{...s.highlights,[m.id]:outcome}};
+  }
+  function playerStats(s){
+    const played=ROUNDS.flatMap(r=>r.matches).filter(m=>s.results[m.id]&&(m.home===s.club||m.away===s.club));
+    const goals=played.filter(m=>s.highlights[m.id]==="Goal").length;
+    const ratings=played.map(m=>s.highlights[m.id]==="Goal"?8:s.highlights[m.id]?5.5:6);
+    return {appearances:played.length,goals,rating:ratings.length?ratings.reduce((a,b)=>a+b,0)/ratings.length:null};
   }
   function complete(s,r){return r.matches.every(m=>Object.prototype.hasOwnProperty.call(s.results,m.id));}
   function nextRound(s){return ROUNDS.find(r=>!complete(s,r));}
@@ -77,7 +133,7 @@
   function simulate(s){
     const r=nextRound(s);
     if(!r || r.day!==s.day)return s;
-    return {...s,results:{...s.results,...Object.fromEntries(r.matches.map(m=>[m.id,resultFor(m)]))}};
+    return {...s,pending:null,results:{...s.results,...Object.fromEntries(r.matches.map(m=>[m.id,resultFor(m)]))}};
   }
   function train(s){
     if(![2,4].includes(dayOfWeek(s.day))||s.trainingDays.includes(s.day))return s;
@@ -108,5 +164,5 @@
       const day=new Date(Date.UTC(year,month,i));cells.push({day:iso(day),number:day.getUTCDate(),inMonth:day.getUTCMonth()===month});
     }return cells;
   }
-  return Object.freeze({CLUBS,START,KICKOFF,END,ROUNDS,club,fresh,restore,addDays,dayOfWeek,nextRound,nextMatch,advance,simulate,train,standings,complete,dayEvent,monthGrid});
+  return Object.freeze({CLUBS,START,KICKOFF,END,ROUNDS,club,fresh,restore,addDays,dayOfWeek,nextRound,nextMatch,advance,simulate,train,standings,complete,dayEvent,monthGrid,highlight,startHighlight,cancelHighlight,finishHighlight,playerStats,scoreAt});
 });

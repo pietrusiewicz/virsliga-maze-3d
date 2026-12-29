@@ -14,7 +14,9 @@ async function play(browser,mobile) {
   page.setDefaultTimeout(7500);
   const click=selector=>mobile?page.tap(selector):page.click(selector);
   await page.goto(pathToFileURL(resolve("_site/index.html")).href);
+  await click("#game-settings summary");
   await page.selectOption("#club-select","FS Jelgava");
+  await click("#game-settings summary");
   await click("#open-penalties");
   assert.equal(await page.innerText("#pk-team"),"FS Jelgava");
   const cdp=await page.context().newCDPSession(page);

@@ -45,3 +45,23 @@ test("calendar uses a Monday-first grid and valid event data",()=>{
   const event=M.dayEvent(M.fresh(),"2026-04-18");assert(["match","bye"].includes(event.type));
   assert.equal(M.dayEvent(M.fresh(),"2026-04-02").type,"training");
 });
+
+test("playable chance resolves a normal fixture once, survives restore, abort does not credit",()=>{
+ let s=M.advance(M.fresh("goldingen"),M.KICKOFF);
+ const m=M.highlight(s); assert(m);assert.equal(m.kind,"shot");
+ const token="1234567890abcdef";s=M.startHighlight(s,token);
+ assert.equal(M.playerStats(s).appearances,0);
+ assert.equal(M.finishHighlight(s,"bad","Goal"),s);
+ let abandoned=M.cancelHighlight(s,token);assert.equal(abandoned.pending,null);assert.equal(M.playerStats(abandoned).goals,0);
+ assert.equal(M.finishHighlight(abandoned,token,"Goal"),abandoned);
+ let resumed=M.restore(JSON.parse(JSON.stringify(s)));assert.equal(resumed.pending.token,token);
+ const base=M.scoreAt(s,m,90,null), won=M.finishHighlight(resumed,token,"Goal");
+ assert.equal(M.playerStats(won).goals,1);assert.equal(M.playerStats(won).appearances,1);
+ assert.equal(M.playerStats(won).rating,8);
+ assert.equal(won.results[m.id].homeGoals+won.results[m.id].awayGoals,base.homeGoals+base.awayGoals+1);
+ assert.equal(M.finishHighlight(won,token,"Goal"),won);
+ assert.deepEqual(M.restore(JSON.parse(JSON.stringify(won))),won);
+ assert.equal(M.scoreAt(s,m,64,"Goal").homeGoals+M.scoreAt(s,m,64,"Goal").awayGoals,M.scoreAt(s,m,64,null).homeGoals+M.scoreAt(s,m,64,null).awayGoals);
+ let kinds=[];for(let i=0;i<10;i++){let r=M.nextRound(s);if(!r)break;s=M.advance(s,r.day);let h=M.highlight(s);if(h)kinds.push(h.kind);s=M.simulate(s);}
+ assert.equal(kinds.length,8);assert.equal(kinds.filter(x=>x==="penalty").length,1);
+});

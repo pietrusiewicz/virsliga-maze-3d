@@ -14,8 +14,15 @@
     <div class="panel">
       <p class="kicker">Virsliga fan game</p>
       <h1 class="title">Virsliga Maze 3D</h1>
-      <p class="subtitle">Step onto the pitch as your chosen Virsliga club. Collect match balls, avoid rival defenders, and win your route through Latvia's stadium mazes.</p>
+      <p class="subtitle">Build your football career, practise your shots or revisit the original stadium mazes.</p>
 
+      <a class="btn career-entry" href="career.html">Career</a>
+      <button class="btn" id="open-penalties">Training · Penalties</button>
+      <details class="menu-extra" id="maze-options"><summary>Original maze</summary>
+        <button class="btn" data-action="away-days">Away Days · Latvia</button>
+        <button class="btn" data-action="start">Start Game · Classic</button>
+      </details>
+      <details class="menu-extra" id="game-settings"><summary aria-label="Settings &amp; information" title="Settings &amp; information">⚙</summary>
       <div class="difficulty-picker" aria-label="Difficulty">
         <button id="difficulty-cycle" class="difficulty-btn active" data-action="cycle-difficulty" type="button">Difficulty: Easy</button>
       </div>
@@ -36,12 +43,10 @@
         </select>
       </label>
 
-      <a class="btn career-entry" href="career.html">Road to Virslīga · Career</a>
-      <button class="btn btn-primary" data-action="away-days">Away Days · Latvia</button>
-      <button class="btn" data-action="start">Start Game · Classic</button>
-      <button class="btn" id="open-penalties">Penalty Shootout</button>
-      <button class="btn" data-action="show-instructions">Instructions</button>
-      <button class="btn" data-action="show-about">About / Erasmus+ BIP</button>
+
+        <button class="btn" data-action="show-instructions">Instructions</button>
+        <button class="btn" data-action="show-about">About / Erasmus+ BIP</button>
+      </details>
     </div>
   </section>
 
@@ -159,7 +164,7 @@
   <section id="penalties" class="screen" aria-label="Penalty Shootout">
     <canvas id="pk-pitch" tabindex="-1" aria-label="Penalty target" aria-describedby="pk-guide"></canvas>
     <div class="pk-top">
-      <div class="pk-badge"><strong id="pk-team"></strong><small>Penalty Shootout</small></div>
+      <div class="pk-badge"><strong id="pk-team"></strong><small id="pk-match-label">Penalty Shootout</small></div>
       <div class="pk-score"><b id="pk-score"></b><div id="pk-dots"></div></div>
       <button id="pk-leave">Menu</button>
     </div>
@@ -191,6 +196,7 @@
   <script src="svg-minimap.js"></script>
   <script src="touch-controls.js"></script>
   <script src="script.js"></script>
+  <script src="career-model.js"></script>
   <script src="penalty-model.js"></script>
   <script src="penalty-view.js"></script>
   <script src="penalty.js"></script>

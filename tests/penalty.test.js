@@ -44,3 +44,42 @@ test("keyboard direction normalises diagonals and cancels opposite keys",()=>{
   assert.ok(Math.abs(Math.hypot(x,y)-1)<1e-9);
   assert.equal(M.direction(new Set(["KeyA","ArrowRight"])).x,0);
 });
+
+test("run-up uses stable planted feet, then contacts the stationary ball",()=>{
+  for(const narrow of [false,true]){
+    const pose=(t,f=0)=>M.kickPose(t,f,narrow);
+    assert.deepEqual(pose(.34).right,pose(.60).right);
+    assert.deepEqual(pose(.37).left,pose(.56).left);
+    const plant=pose(.82).left;
+    for(const t of [.86,.94,1]) assert.deepEqual(pose(t).left,plant);
+    for(const f of [.05,.20,.42,.8]) assert.deepEqual(pose(1,f).left,plant);
+    const contact=pose(1);
+    const ankle=contact.right;
+    // The toe drawn by the view is exactly at the initial ball centre.
+    const toe=[ankle[0]+.07,ankle[1]-.045,ankle[2]+.12];
+    const shot=M.shoot(M.aim(2.6,1.8),.7,0,centre,neutral);
+    const ball=M.ball(shot,0);
+    assert.ok(Math.hypot(toe[0]-ball.x,toe[1]-ball.y,toe[2]-ball.z)<1e-8);
+    assert.ok(pose(1,.15).right[1]>ankle[1]);
+    assert.ok(M.ball(shot,.15).z>0);
+    assert.equal(M.runTime,.78);
+  }
+});
+test("run-up and follow-through stay continuous for either screen orientation",()=>{
+  for(const narrow of [false,true]){
+    const maxDelta=(a,b)=>Math.max(...["hip","left","right","lean"].map(key=>
+      Math.hypot(...a[key].map((v,j)=>v-b[key][j]))));
+    let previous=M.kickPose(0,0,narrow);
+    for(let i=1;i<=2000;i++){
+      const current=M.kickPose(i/2000,0,narrow);
+      assert.ok(maxDelta(previous,current)<.02);
+      previous=current;
+    }
+    for(let i=1;i<=420;i++){
+      const current=M.kickPose(1,i/1000,narrow);
+      assert.ok(maxDelta(previous,current)<.02);
+      previous=current;
+    }
+  }
+});
+

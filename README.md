@@ -115,3 +115,7 @@ Map data: [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) 
 - [ANS logo and emblem](https://ans-elblag.pl/logo-i-godlo-uczelni/): official logo, unchanged.
 - [European Union emblem](https://european-union.europa.eu/principles-countries-history/symbols/european-flag_en): official colour SVG, used solely for programme identification ([terms](https://european-union.europa.eu/legal-notice_en)).
 - [RTU brand assets](https://zimols.rtu.lv/en/downloads/): the Liepāja Academy-specific logo is restricted to authorised RTU staff downloads, so the institution is identified by its name here rather than an imitation logo.
+
+## Player career highlights (prototype)
+
+The simple menu offers Career, Training, Original Maze and Settings. The 2026 calendar is fictional. At your club's fixture, choose **Play match** or simulate it. A match clock advances to 65′, pauses for a single fixed-ball shot, then fast-forwards to full time. Most chances represent open play using the fixed-ball shot model; the fifth personal fixture is a penalty opportunity. This is not a full football simulation or full eleven-player match. Aim and hold/release using mouse, keyboard or touch. Confirm the full-time result to update the standings, appearances, highlight goals and simple demo performance rating. Quit or reload without confirming to discard the attempt; other matches remain simulated. Training is a standalone five-shot challenge. Classic Maze and Away Days remain under Original Maze.

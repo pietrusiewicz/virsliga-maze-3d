@@ -52,7 +52,7 @@ async function play(browser,mobile) {
       let sum=0,count=0;
       for(let y=Math.floor(c.height*.40);y<c.height*.81;y++)for(let x=0;x<c.width;x++){
         const i=(y*c.width+x)*4;
-        if(data[i]===199&&data[i+1]===31&&data[i+2]===45){sum+=x;count++;}
+        if(data[i]===109&&data[i+1]===63&&data[i+2]===191){sum+=x;count++;}
       }
       return count?sum/count:NaN;
     });

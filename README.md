@@ -8,6 +8,8 @@ A first-person 3D maze game built with plain HTML, CSS, and JavaScript. This pro
 | --- | --- | --- |
 | [![Away Days](docs/nav/campaign.svg)](#away-days-campaign) | [![Controls](docs/nav/controls.svg)](#controls) | [![Erasmus+ BIP](docs/nav/bip.svg)](#erasmus-bip) |
 
+[Play Virsliga Maze 3D online](https://pietrusiewicz.github.io/virsliga-maze-3d/)
+
 ## Erasmus+ BIP
 
 Virsliga Maze 3D began as a student project during the Erasmus+ **Blended Intensive Programme (BIP)** at **RTU Liepāja Academy**, part of Riga Technical University in Latvia, in summer 2026. Students from **Akademia Nauk Stosowanych w Elblągu (ANS Elbląg)** explored how to build graphics engines and interactive mazes in HTML, CSS and JavaScript. The game applies those ideas to a football trip across Latvia.
@@ -87,7 +89,7 @@ The campaign uses a geographic outline of Latvia and approximate distances betwe
 
 Run `node --test tests/*.test.js` and the browser checks in `.github/workflows/test.yml`. The HTTP smoke test covers keyboard and touch input. The campaign test opens the packaged game and walks each maze using simulated key events and synchronous movement steps, without advancing defender AI during the walk.
 
-Run `node tools/package-pages.cjs` with Node 24 to create a fresh `_site/` directory. Its root contains index.html, scripts, styles, assets and the existing WAV files. All game resources use relative paths for the project URL `https://pietrusiewicz.github.io/virsliga-maze-3d/`. The game package can be published separately from the portfolio. For the manual deployment workflow, select GitHub Actions under Settings → Pages, then run **Publish Virsliga to GitHub Pages** from the Actions tab on `main`. The address is not playable until the deployment succeeds.
+Run `node tools/package-pages.cjs` with Node 24 to create a fresh `_site/` directory. Its root contains index.html, scripts, styles, assets and the existing WAV files. All game resources use relative paths for the project URL `https://pietrusiewicz.github.io/virsliga-maze-3d/`. The game package can be published separately from the portfolio. For the manual deployment workflow, select GitHub Actions under Settings → Pages, then run **Publish Virsliga to GitHub Pages** from the Actions tab on `main`. The current game is published at the project URL.
 
 Map data: [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) (1:50m public-domain country boundary) and city-centre coordinates from [GeoNames](https://www.geonames.org/lv/largest-cities-in-latvia.html) (CC BY 4.0).
 

@@ -155,11 +155,15 @@
   </section>
 
   <section id="penalties" class="screen" aria-label="Penalty Shootout">
-    <canvas id="pk-pitch" aria-label="Aim by touching the goal or using arrow keys"></canvas>
+    <canvas id="pk-pitch" tabindex="-1" aria-label="Penalty target" aria-describedby="pk-guide"></canvas>
     <div class="pk-top">
       <div class="pk-badge"><strong id="pk-team"></strong><small>Penalty Shootout</small></div>
       <div class="pk-score"><b id="pk-score"></b><div id="pk-dots"></div></div>
       <button id="pk-leave">Menu</button>
+    </div>
+    <div id="pk-controls" role="group" aria-label="Shot controls">
+      <button id="pk-mouse" type="button" aria-pressed="false">Mouse</button>
+      <button id="pk-buttons" type="button" aria-pressed="true">Keyboard / Buttons</button>
     </div>
     <div id="pk-feedback" role="status"></div>
     <div class="pk-bottom">

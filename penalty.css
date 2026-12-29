@@ -75,3 +75,27 @@
   #pk-guide { font-size:12px; }
   #penalties #pk-shoot { width:68px; height:68px; font-size:13px; }
 }
+
+#pk-controls {
+  position:absolute; top:max(82px,calc(env(safe-area-inset-top) + 70px));
+  display:flex; padding:3px; gap:3px; background:#0b202df5;
+  border:1px solid #ffffff50; border-radius:11px;
+}
+#penalties #pk-controls button {
+  background:transparent; border:none; font-size:14px; padding:11px 15px;
+}
+#penalties #pk-controls [aria-pressed="true"] { background:var(--lime); color:#102436; }
+#pk-controls button:disabled { cursor:default; }
+#pk-controls button[aria-pressed="false"]:disabled { opacity:.62; }
+#pk-pitch:focus { outline:none; }
+@media (min-width:1000px) {
+  #pk-controls { right:calc(3% + 100px); top:max(19px,env(safe-area-inset-top)); }
+}
+@media (max-height:610px) {
+  #pk-controls { top:54px; }
+  #penalties #pk-controls button { font-size:12px; padding:7px 11px; }
+}
+@media (max-height:420px) and (orientation:landscape) {
+  #pk-controls { top:51px; left:2%; }
+  #penalties #pk-controls button { font-size:11px; padding:8px 6px; }
+}

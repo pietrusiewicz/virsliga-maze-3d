@@ -6,6 +6,19 @@
   const match=M.series(), keys=new Set();
   const touch=matchMedia("(pointer:coarse)");
   let club, phase="off", start, last, frame, target, shot, plan, input, aimPointer;
+  const mouse=get("mouse"), buttons=get("buttons");
+  let mouseMode=false;
+  function setMode(useMouse){
+    if(phase!=="ready") return;
+    mouseMode=useMouse;
+    mouse.setAttribute("aria-pressed",String(mouseMode));
+    buttons.setAttribute("aria-pressed",String(!mouseMode));
+    ready();
+    pitch.focus({preventScroll:true});
+  }
+  mouse.onclick=()=>setMode(true);
+  buttons.onclick=()=>setMode(false);
+
   let accuracy=0, strength=0;
   const seconds=()=>performance.now()/1000;
   const canAim=()=>["ready","charge","run"].includes(phase);
@@ -29,12 +42,16 @@
     accuracy=strength=0;
     keys.clear();
     start=last=seconds();
+    mouse.disabled=buttons.disabled=false;
+    shoot.hidden=mouseMode && !touch.matches;
     shoot.disabled=false;
     get("cue").textContent="Press in green";
     get("feedback").textContent="";
-    get("guide").textContent=touch.matches
-      ?"Drag on goal to aim. Hold Shoot in green, release to kick."
-      :"Aim with arrows or WASD. Hold Space in green, release to kick.";
+    get("guide").textContent=mouseMode
+      ? (touch.matches ? "Hold on goal in green, drag to aim, release to kick. Or use Shoot."
+                       : "Move to aim. Hold left click in green, release to kick.")
+      : (touch.matches ? "Drag on goal to aim. Hold Shoot in green, release to kick."
+                       : "Aim with arrows or WASD. Hold Space or Shoot in green, release to kick.");
     score();
   }
   function restart(){
@@ -57,9 +74,12 @@
     input=id;
     accuracy=M.timing(seconds()-start);
     phase="charge";
+    mouse.disabled=buttons.disabled=true;
     start=seconds();
     get("cue").textContent=Math.abs(accuracy)<=.18?"Perfect":Math.abs(accuracy)<.5?"Good":"Off balance";
-    get("guide").textContent="Release at 55–80% power. Keep aiming until contact.";
+    get("guide").textContent=touch.matches
+      ? "Release at 55–80% power. Keep aiming until contact."
+      : "Release at 55–80% power. Esc cancels this shot.";
   }
   function release(id){
     if(phase!=="charge" || input!==id) return;
@@ -125,8 +145,12 @@
   get("again").onclick=restart;
   window.addEventListener("keydown",e=>{
     if(phase==="off") return;
-    if(e.code==="Escape"){ exit(); return; }
-    if(phase==="final") return;
+    if(e.code==="Escape"){
+      if(!e.repeat) phase==="charge" ? cancelInput() : exit();
+      return;
+    }
+    if(phase==="final" || mouseMode) return;
+    if(e.code==="Space" && [mouse,buttons,get("leave")].includes(e.target)) return;
     if(e.code==="Space"){
       e.preventDefault();
       if(!e.repeat) press("space");
@@ -147,22 +171,39 @@
   window.addEventListener("blur",cancelInput);
   window.addEventListener("resize",()=>{ if(phase!=="off") view.resize(); });
   function aimAt(e){
-    if(canAim() && aimPointer===e.pointerId) target=view.targetAt(e.clientX,e.clientY);
+    const hover=mouseMode && e.pointerType==="mouse";
+    if(canAim() && (hover || aimPointer===e.pointerId)){
+      target=view.targetAt(e.clientX,e.clientY);
+    }
   }
   pitch.onpointerdown=e=>{
-    if(!canAim()) return;
+    if(!canAim() || e.button!==0 || aimPointer!==null) return;
+    if(!mouseMode && e.pointerType==="mouse") return;
+    e.preventDefault();
     aimPointer=e.pointerId;
     pitch.setPointerCapture(aimPointer);
     aimAt(e);
+    if(mouseMode) press(e.pointerId);
+  };
+  pitch.onpointerup=e=>{
+    aimAt(e);
+    release(e.pointerId);
   };
   pitch.onpointermove=aimAt;
-  pitch.onlostpointercapture=e=>{ if(e.pointerId===aimPointer) aimPointer=null; };
+
   shoot.onpointerdown=e=>{
-    if(e.button!==0 || phase!=="ready") return;
+    if(e.button!==0 || phase!=="ready" || (mouseMode && e.pointerType==="mouse")) return;
     e.preventDefault();
     shoot.setPointerCapture(e.pointerId);
     press(e.pointerId);
   };
   shoot.onpointerup=e=>release(e.pointerId);
-  shoot.onlostpointercapture=e=>{ if(e.pointerId===input && phase==="charge") cancelInput(); };
+  function lostPointer(e){
+    if(e.pointerId===aimPointer) aimPointer=null;
+    if(e.pointerId===input && phase==="charge") cancelInput();
+  }
+  for(const element of [pitch,shoot]){
+    element.onpointercancel=lostPointer;
+    element.onlostpointercapture=lostPointer;
+  }
 })();

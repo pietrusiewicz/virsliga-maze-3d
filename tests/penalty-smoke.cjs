@@ -21,23 +21,89 @@ async function play(browser,mobile) {
   const touch=(type,...touchPoints)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints});
   const box=await page.locator("#pk-shoot").boundingBox();
   const finger={id:1,x:box.x+box.width/2,y:box.y+box.height/2};
+  const held=()=>page.waitForFunction(()=>parseInt(document.querySelector("#pk-percent").textContent)>=15);
+  const completed=page.locator("#pk-dots .Goal,#pk-dots .Saved,#pk-dots .Miss");
+  async function checkCancelled(){
+    await page.waitForFunction(()=>document.querySelector("#pk-percent").textContent==="0%");
+    assert.equal(await completed.count(),0);
+    assert(await page.isEnabled("#pk-mouse"));
+    assert(await page.isEnabled("#pk-buttons"));
+  }
+  // Check the yellow centre of the painted target, not private game state.
+  const reticle=(x,y)=>page.waitForFunction(([x,y])=>{
+    const pixel=document.querySelector("#pk-pitch").getContext("2d").getImageData(x,y,1,1).data;
+    return pixel[0]===250 && pixel[1]===255 && pixel[2]===145;
+  },[x,y],{timeout:1500});
+  assert.equal(await page.getAttribute("#pk-buttons","aria-pressed"),"true");
+  if(mobile){
+    await touch("touchStart",finger);
+    await held();
+    await touch("touchCancel");
+    await checkCancelled();
+  } else {
+    await page.keyboard.down("Space");
+    await held();
+    await page.click("#pk-mouse",{force:true});
+    assert.equal(await page.getAttribute("#pk-buttons","aria-pressed"),"true");
+    await page.keyboard.press("Escape");
+    await page.keyboard.up("Space");
+    await checkCancelled();
+    await click("#pk-mouse");
+    assert.equal(await page.getAttribute("#pk-mouse","aria-pressed"),"true");
+    assert(await page.isHidden("#pk-shoot"));
+    await page.mouse.move(455,285);
+    await reticle(455,285);
+    await page.mouse.down();
+    await held();
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await checkCancelled();
+  }
   for(let i=0;i<5;i++){
     await page.waitForFunction(()=>!document.querySelector("#pk-shoot").disabled);
-    if(!mobile) await page.keyboard.down(i%2?"ArrowLeft":"ArrowRight");
+    const mouseShot=!mobile && (i===0 || i===4);
+    const buttonShot=!mobile && i===2;
+    if(!mobile && i===1){
+      await click("#pk-buttons");
+      assert(await page.isVisible("#pk-shoot"));
+      await page.mouse.click(455,285);
+      assert(await page.isEnabled("#pk-mouse"));
+    }
+    if(!mobile && i===4) await click("#pk-mouse");
+    if(mouseShot){
+      await page.mouse.move(830,250);
+      await page.mouse.down();
+      await page.keyboard.press("Space");
+    } else if(!mobile){
+      await page.keyboard.down(i%2?"ArrowLeft":"ArrowRight");
+      if(buttonShot){
+        await page.hover("#pk-shoot");
+        await page.mouse.down();
+      } else await page.keyboard.down("Space");
+    }
     if(mobile){
       await touch("touchStart",finger);
       const aim={id:2,x:195,y:345};
       await touch("touchStart",finger,aim);
       await touch("touchMove",finger,{...aim,x:i%2?87:305,y:313});
-    } else await page.keyboard.down("Space");
+    }
     await page.waitForFunction(()=>parseInt(document.querySelector("#pk-percent").textContent)>=57);
+    assert(await page.isDisabled("#pk-mouse") && await page.isDisabled("#pk-buttons"));
+    if(i===1 && !mobile) await page.screenshot({path:"screenshots/penalty-buttons.png"});
     if(i===0) await page.screenshot({path:"screenshots/penalty-"+device+".png"});
     if(mobile) await touch("touchEnd");
-    else {
-      await page.keyboard.up("Space");
+    else if(mouseShot){
+      await page.mouse.up();
+      await page.mouse.move(485,290);
+      await reticle(485,290);
+      assert(await page.isDisabled("#pk-buttons"));
+    } else {
+      if(buttonShot) await page.mouse.up();
+      else await page.keyboard.up("Space");
       await page.keyboard.up(i%2?"ArrowLeft":"ArrowRight");
     }
     await page.waitForFunction(n=>document.querySelectorAll("#pk-dots .Goal,#pk-dots .Saved,#pk-dots .Miss").length===n,i+1);
+    assert.equal(await completed.count(),i+1);
     assert.match(await page.textContent("#pk-feedback"),/GOAL!|Miss|Saved/);
   }
   await page.waitForSelector("#pk-final:not([hidden])");
@@ -45,6 +111,7 @@ async function play(browser,mobile) {
   assert.equal(await page.textContent("#pk-total"),goals+" / 5 goals");
   await click("#pk-again");
   assert.equal(await page.textContent("#pk-score"),"0 / 5");
+  assert.equal(await page.getAttribute(mobile?"#pk-buttons":"#pk-mouse","aria-pressed"),"true");
   await click("#pk-leave");
   assert(await page.isVisible("#main-menu"));
   await click("#open-penalties");

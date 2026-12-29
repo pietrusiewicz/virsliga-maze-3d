@@ -28,9 +28,9 @@ Open `index.html` in a browser. No libraries or build step are required.
 
 Open the local game, select your club and choose **Penalty Shootout**. Each series has five kicks.
 
-1. Aim with the arrow keys or WASD. On touchscreens, tap or drag directly on the goal.
-2. Press Space or **Shoot** when the marker enters the green zone. This locks timing.
-3. Hold to build power, then release around 55–80%. You can still adjust your aim during the run-up. Full power can lift the ball over the bar.
+1. Choose **Mouse** or **Keyboard / Buttons** before each kick. The highlighted control stays selected for the next shot and replay. Controls lock while charging and during the kick.
+2. Start charging when the marker reaches green. In **Mouse**, move over the goal to aim and hold the left mouse button on the pitch. In **Keyboard / Buttons**, aim with arrows or WASD and hold Space or **Shoot**. On a touchscreen, drag on the goal with one finger while holding **Shoot** with another. Mouse mode also supports holding and dragging directly on the touchscreen.
+3. Hold to build power, then release around 55–80%. You can still adjust your aim during the run-up. Press Escape while charging to cancel without spending a kick. Full power can lift the ball over the bar.
 4. Check the five dots for goals and failed attempts. Choose **Play again** after shot five, or **Menu** to leave at any time.
 
 The keeper commits independently before contact. Maze difficulty does not affect penalties. The standalone model in `penalty-model.js` handles direction, flight, saves and scoring. The Canvas view and input controller live in `penalty-view.js` and `penalty.js`. The packaged browser test is `node tests/penalty-smoke.cjs` after installing Playwright and building _site.

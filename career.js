@@ -41,7 +41,7 @@
       map.append(svg("text",{x:p[0]+(right?9:-9),y:p[1]+vertical,"text-anchor":right?"start":"end",class:"map-city"},c.city));
     };
     if(away){
-      title.textContent="On the road";type.textContent="AWAY";
+      title.textContent="Away fixture";type.textContent="AWAY";
       detail.textContent=from.city+" → "+to.city;
       if(a&&b){
         map.append(svg("path",{d:"M"+a.join(",")+" Q"+((a[0]+b[0])/2)+","+((a[1]+b[1])/2-22)+" "+b.join(","),class:"map-route"}));
@@ -49,7 +49,7 @@
       }else note.textContent="Western region only · academy venue unconfirmed";
       label(from,a,"start");label(to,b,"end");
     }else{
-      title.textContent="Playing at home";type.textContent="HOME";
+      title.textContent="Home fixture";type.textContent="HOME";
       detail.textContent=from.city+" · no away trip";
       note.textContent=a?"Approximate town centre · no specific venue":"Western region only · academy venue unconfirmed";
       label(from,a,"end");
@@ -77,7 +77,7 @@
     $("play-highlight").hidden=!chance;
     $("simulate-round").hidden=!today;
     $("simulate-round").textContent=today&&ownMatch(round)?"Simulate match & league round":"Simulate league round (club bye)";
-    $("career-status").textContent=notice || (today?(chance?"Matchday! Play a shooting opportunity during the match, or simulate the round.":"Matchday! Simulate this league round to continue."):"Advance time with the calendar, or open training.");
+    $("career-status").textContent=notice || (today?(chance?"Matchday. Play or simulate the round.":"Matchday. Simulate the round to continue."):"Advance time with the calendar, or open training.");
   }
   function renderCalendar(){
     let year=shown.getUTCFullYear(),month=shown.getUTCMonth();
@@ -122,7 +122,7 @@
     if(played===M.ROUNDS.length){
       const rank=rows.findIndex(c=>c.id===state.club)+1;
       $("path-message").textContent="Season finished in position "+rank+". Your career record is saved. Promotion and further divisions are planned for a later version.";
-    }else $("path-message").textContent="The first season is a regional league sandbox. Higher divisions are planned.";
+    }else $("path-message").textContent="Regional league season. Higher divisions are planned.";
   }
   function message(title,description){
     const el=text("div","","message");el.append(text("strong",title),text("p",description));return el;
@@ -146,11 +146,11 @@
     const p=M.playerStats(state), record=$("player-record");record.replaceChildren();
     for(const [label,value] of [["Appearances",p.appearances],["Goals scored",p.goals],["Avg. rating",p.rating===null?"-":p.rating.toFixed(1)]]){const e=text("div","");e.append(text("strong",String(value)),text("span",label));record.append(e);}
     const list=$("inbox"), round=M.nextRound(state), match=M.nextMatch(state);
-    list.replaceChildren(message("Welcome to "+M.club(state.club).name,"Club staff: prepare for the 2026 regional competition. Keep track of fixtures in the season planner."));
+    list.replaceChildren(message("Welcome to "+M.club(state.club).name,"2026 regional competition. Check your fixtures in the calendar."));
     if(round&&round.day===state.day)list.append(message("League round "+round.number,"Matchday briefing: "+(ownMatch(round)?"your team is playing.":"your team has a bye.")+" Play the available chance or simulate this round to update the standings."));
-    else if(match)list.append(message("Scouting report", "Next fixture on "+dateText(match.day,{day:"numeric",month:"short"})+". The generated schedule is an educational example."));
+    else if(match)list.append(message("Scouting report", "Next fixture on "+dateText(match.day,{day:"numeric",month:"short"})+". Fictional schedule."));
     if(state.trainingDays.length)list.append(message("Training report",state.trainingDays.length+" session"+(state.trainingDays.length===1?"":"s")+" recorded. Open penalty practice separately to improve your controls."));
-    if(!M.nextRound(state))list.append(message("End-of-season review","All league rounds resolved. Thanks for playing this career preview."));
+    if(!M.nextRound(state))list.append(message("End-of-season review","All league rounds resolved. "));
   }
   function render(){
     $("career-club").value=state.club;renderHero();renderCalendar();renderTable();renderClub();

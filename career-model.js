@@ -39,8 +39,14 @@
     }));
   }
   const ROUNDS = schedule();
+  function profile(raw) {
+    const name=typeof raw?.name==="string"?raw.name.trim().slice(0,28):"";
+    const number=Number.isInteger(raw?.number)&&raw.number>=1&&raw.number<=99?raw.number:9;
+    return {name:name||"Player",number};
+  }
+  function editProfile(s,raw){return {...s,player:profile(raw)};}
   function fresh(id="talsi") {
-    return {version:1, club:club(id)?id:"talsi", day:START, results:{}, trainingDays:[], highlights:{}, pending:null};
+    return {version:1, club:club(id)?id:"talsi", day:START, results:{}, trainingDays:[], highlights:{}, pending:null, player:profile(null)};
   }
   function resultFor(match){
     // Deterministic fictional score, stable across reloads. No external match data.
@@ -51,8 +57,8 @@
   function restore(raw){
     const s = fresh(raw && raw.club);
     if(!raw || raw.version!==1 || !validDate(raw.day) || raw.day<START || raw.day>END) return s;
-    s.day=raw.day;
-    if(Array.isArray(raw.trainingDays))s.trainingDays=Array.from(new Set(raw.trainingDays.filter(d=>validDate(d)&&d>=START&&d<=s.day&&[2,4].includes(dayOfWeek(d)))));
+    s.day=raw.day;s.player=profile(raw.player);
+    if(Array.isArray(raw.trainingDays))s.trainingDays=Array.from(new Set(raw.trainingDays.filter(d=>validDate(d)&&d>=START&&d<=s.day&&dayEvent(s,d).type!=="match")));
     for(const r of ROUNDS) {
       // Only accept complete prior rounds with reproducible scores.
       if(r.day>s.day || !r.matches.every(m=>raw.results && Object.prototype.hasOwnProperty.call(raw.results,m.id)))continue;
@@ -135,6 +141,13 @@
     if(!r || r.day!==s.day)return s;
     return {...s,pending:null,results:{...s.results,...Object.fromEntries(r.matches.map(m=>[m.id,resultFor(m)]))}};
   }
+  // Standalone training is chosen by the player, not scheduled by the calendar.
+  function canTrainOn(s,day=s.day){
+    return validDate(day)&&day>=START&&day<=s.day&&!s.trainingDays.includes(day)&&dayEvent(s,day).type!=="match";
+  }
+  function trainOn(s,day=s.day){
+    return canTrainOn(s,day)?{...s,trainingDays:[...s.trainingDays,day].sort()}:s;
+  }
   function train(s){
     if(![2,4].includes(dayOfWeek(s.day))||s.trainingDays.includes(s.day))return s;
     return {...s,trainingDays:[...s.trainingDays,s.day]};
@@ -164,5 +177,5 @@
       const day=new Date(Date.UTC(year,month,i));cells.push({day:iso(day),number:day.getUTCDate(),inMonth:day.getUTCMonth()===month});
     }return cells;
   }
-  return Object.freeze({CLUBS,START,KICKOFF,END,ROUNDS,club,fresh,restore,addDays,dayOfWeek,nextRound,nextMatch,advance,simulate,train,standings,complete,dayEvent,monthGrid,highlight,startHighlight,cancelHighlight,finishHighlight,playerStats,scoreAt});
+  return Object.freeze({CLUBS,START,KICKOFF,END,ROUNDS,club,fresh,restore,addDays,dayOfWeek,nextRound,nextMatch,advance,simulate,train,standings,complete,dayEvent,monthGrid,editProfile,canTrainOn,trainOn,highlight,startHighlight,cancelHighlight,finishHighlight,playerStats,scoreAt});
 });

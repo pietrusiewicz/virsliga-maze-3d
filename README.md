@@ -4,7 +4,7 @@ A first-person 3D maze game built with plain HTML, CSS, and JavaScript. This pro
 
 ## Erasmus+ BIP — project origin
 
-Virsliga Maze 3D was originally developed during the Erasmus+ **Blended Intensive Programme (BIP)** at Riga Technical University (RTU), Liepāja, Latvia, in summer 2026, in connection with studies at the Academy of Applied Sciences in Elbląg (ANS). The course focused on implementing graphics engines and interactive mazes with HTML, CSS and JavaScript. The Virsliga football theme connects the student project with Latvia.
+Virsliga Maze 3D began as a student project during the Erasmus+ **Blended Intensive Programme (BIP)** at **RTU Liepāja Academy**, part of Riga Technical University in Latvia, in summer 2026. Students from **Akademia Nauk Stosowanych w Elblągu (ANS Elbląg)** explored how to build graphics engines and interactive mazes in HTML, CSS and JavaScript. The game applies those ideas to a football trip across Latvia.
 
 <img src="assets/eu-emblem.svg" alt="European Union emblem" height="42" /> &nbsp; <img src="assets/ans-elblag.webp" alt="Academy of Applied Sciences in Elbląg logo" height="42" /> &nbsp; **RTU Liepāja Academy**
 
@@ -43,7 +43,7 @@ You choose your player club in the main menu. FK Liepaja is selected by default.
 
 Collect every match ball in the level. Once all balls are collected, the exit gate turns green and you can move to the next stadium maze. Rival defenders patrol the map; contact with them ends the game.
 
-This version is tuned to be easy to finish: the campaign has 3 levels, defenders move slowly, defenders wander more than they chase, and each level starts with a short grace period.
+**Start Game · Classic** runs three consecutive mazes. **Away Days · Latvia** runs four separate fixtures. Each kickoff includes a short grace period.
 
 ## Virsliga Theme
 
@@ -75,7 +75,13 @@ Choose **Away Days** to progress from Liepāja through Jelgava and Rīga to Daug
 
 The campaign uses a geographic outline of Latvia and approximate distances between city centres. Routes are schematic and are not an actual road navigation service. The minimap is rendered as SVG; the first-person raycast scene remains Canvas.
 
-Next ideas: more stadiums, richer matchday challenges, persistent season progress and more distinct environments.
+**Quit** and a tackle return you to the map. After arrival you can retry without repeating the coach trip. Back cancels a trip in progress. Wins and points stay in this tab until you choose **New season** or reload. The maximum is 12 points.
+
+## Checks and standalone GitHub Pages package
+
+Run `node --test tests/*.test.js` and the browser checks in `.github/workflows/test.yml`. The HTTP smoke test covers keyboard and touch input. The campaign test opens the packaged game and walks each maze using simulated key events and synchronous movement steps, without advancing defender AI during the walk.
+
+Run `node tools/package-pages.cjs` with Node 24 to create a fresh `_site/` directory. Its root contains index.html, scripts, styles, assets and the existing WAV files. All game resources use relative paths for the project URL `https://pietrusiewicz.github.io/virsliga-maze-3d/`. This is a proposed address. The package does not activate Pages or publish to the portfolio. After approval, use the contents of _site as the project repository's Pages artifact.
 
 Map data: [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) (1:50m public-domain country boundary) and city-centre coordinates from [GeoNames](https://www.geonames.org/lv/largest-cities-in-latvia.html) (CC BY 4.0).
 

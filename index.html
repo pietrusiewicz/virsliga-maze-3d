@@ -35,7 +35,7 @@
       </label>
 
       <button class="btn btn-primary" data-action="away-days">Away Days · Latvia</button>
-      <button class="btn" data-action="start">Start Game</button>
+      <button class="btn" data-action="start">Start Game · Classic</button>
       <button class="btn" data-action="show-instructions">Instructions</button>
       <button class="btn" data-action="show-about">About / Erasmus+ BIP</button>
     </div>
@@ -73,7 +73,7 @@
         <li>Collect the full set of balls before running to the gate.</li>
         <li>Defenders get faster on later levels.</li>
         <li>The minimap in the bottom-right corner helps you find the exit.</li>
-        <li>Finish all 3 stadium mazes to win the season.</li>
+        <li>Win three mazes in Classic or visit all four stadiums in Away Days.</li>
       </ul>
 
       <button class="btn" data-action="back-to-main">Back to Menu</button>
@@ -98,14 +98,14 @@
   <section id="season-map-screen" class="screen">
     <div class="season-panel">
       <header class="season-header">
-        <div><p class="kicker">Virsliga Maze 3D · campaign</p><h2>Away Days</h2><p>Four cities. Four stadium challenges. One journey through Latvia.</p></div>
+        <div><p class="kicker">Virsliga Maze 3D · campaign</p><h2>Away Days</h2><p>Win each match to unlock the next city.</p></div>
         <div id="season-summary" aria-live="polite"></div>
       </header>
       <div class="season-layout">
         <div class="map-surface">
-          <svg id="latvia-map" viewBox="0 0 640 390" role="group" aria-label="Interactive map of Latvia"></svg>
+          <svg id="latvia-map" viewBox="0 0 624 390" role="group" aria-label="Interactive map of Latvia"></svg>
           <div class="map-key"><span>● Ready</span><span>○ Locked</span><span>✓ Won</span></div>
-          <p class="map-attribution">Boundary: Natural Earth · Cities: GeoNames · Schematic routes, not navigation</p>
+          <p class="map-attribution">Natural Earth · GeoNames · Schematic route</p>
         </div>
         <div class="season-details">
           <div id="season-stops" aria-label="Stadium destinations"></div>
@@ -125,7 +125,7 @@
     <div id="hud">
       <div class="hud-item">Level: <span id="hud-level">1</span></div>
       <div class="hud-item">Player: <span id="hud-player-club">FK Liepaja</span></div>
-      <div class="hud-item">Club: <span id="hud-club">Riga FC</span></div>
+      <div class="hud-item">Host: <span id="hud-club">Riga FC</span></div>
       <div class="hud-item">Balls: <span id="hud-coins">0</span> / <span id="hud-total">0</span></div>
       <div class="hud-item">Gate: <span id="hud-gate">Locked</span></div>
       <button id="hud-difficulty-button" class="hud-item hud-button" data-action="cycle-difficulty" type="button">Difficulty: <span id="hud-difficulty">Easy</span></button>

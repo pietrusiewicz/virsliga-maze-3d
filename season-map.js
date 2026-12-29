@@ -28,7 +28,7 @@
     const cities=make("g");
     const bus=make("g",{class:"coach-marker","aria-hidden":"true"});
     bus.append(make("rect",{x:-12,y:-7,width:24,height:14,rx:3}),make("path",{d:"M-7 -4h13v6H-7Z",class:"coach-window"}),make("circle",{cx:-7,cy:7,r:2.5}),make("circle",{cx:7,cy:7,r:2.5}));
-    const labels=[[-15,25],[-15,28],[16,-15],[15,26]];
+    const labels=[[0,48],[0,48],[25,-12],[0,48]];
     svg.replaceChildren(make("title",{},"Away Days — Latvia"),land,routeLayer,cities,bus);
     const paths=[],markers=[],buttons=[];
     for(let i=1;i<data.stops.length;i++){
@@ -39,26 +39,32 @@
     function select(index){if(traveling)return;selected=index;update();}
     data.stops.forEach((s,i)=>{
       const g=make("g",{transform:"translate("+s.x+" "+s.y+")",class:"stadium-marker",role:"button",tabindex:0,"aria-label":s.city+", "+s.club,"data-stop":i});
-      g.append(make("circle",{r:17,class:"marker-ring"}),make("circle",{r:11,class:"marker-core"}),make("text",{class:"marker-number","text-anchor":"middle",dy:"0.35em"},String(i+1)));
+      g.append(make("circle",{r:21,class:"marker-ring"}),make("circle",{r:16,class:"marker-core"}),make("text",{class:"marker-number","text-anchor":"middle",dy:"0.35em"},String(i+1)));
       const [dx,dy]=labels[i];
-      g.append(make("text",{x:dx,y:dy,class:"city-label","text-anchor":i<2?"end":"start"},s.city));
+      g.append(make("text",{x:dx,y:dy,class:"city-label","text-anchor":i===2?"start":"middle"},s.city));
       g.addEventListener("click",()=>select(i));g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(i);}});
       cities.append(g);markers.push(g);
       const button=document.createElement("button");button.type="button";button.className="route-stop";button.innerHTML="<span></span><b></b><small></small>";
       button.children[0].textContent=String(i+1);button.children[1].textContent=s.city+" · "+s.club;button.addEventListener("click",()=>select(i));stopList.append(button);buttons.push(button);
     });
-    function setBus(x,y){bus.setAttribute("transform","translate("+x+" "+y+")");}
+    function setBus(x,y){bus.setAttribute("transform","translate("+x+" "+(y-37)+") scale(1.25)");}
     function update(){
       const completed=journey.progress();
       markers.forEach((m,i)=>{
         const status=journey.status(i);
         m.setAttribute("class","stadium-marker "+status+(selected===i?" selected":""));
+        m.querySelector(".marker-number").textContent=status==="completed"?"✓":String(i+1);
+        m.setAttribute("aria-label",data.stops[i].city+", "+data.stops[i].club+", "+status);
         m.setAttribute("aria-pressed",String(selected===i));
         buttons[i].className="route-stop "+status+(selected===i?" selected":"");
         buttons[i].setAttribute("aria-pressed",String(selected===i));
         buttons[i].children[2].textContent=status==="completed"?"Won":status==="available"?"Ready":"Locked";
       });
-      paths.forEach((p,i)=>p.setAttribute("class","journey-segment"+(i+1<completed?" traveled":i+1===completed?" next":"")));
+      paths.forEach((path,i)=>{
+        const reached=i+1<completed || (i+1===completed && journey.hasArrived());
+        const state=reached ? " traveled" : i+1===completed ? " next" : "";
+        path.setAttribute("class","journey-segment"+state);
+      });
       const s=data.stops[selected];
       const status=journey.status(selected);
       summary.textContent=completed+" / "+data.stops.length+" stadiums · "+journey.points()+" pts";
@@ -68,7 +74,10 @@
       else if(selected===0||journey.hasArrived())routeInfo.textContent=s.city+" — ready for the stadium challenge.";
       else routeInfo.textContent=data.stops[selected-1].city+" → "+s.city+" · ~"+directKm(data.stops[selected-1],s)+" km straight-line distance";
       travelButton.disabled=traveling||status!=="available"||journey.finished();
-      travelButton.textContent=traveling?"Travelling…":selected===0||journey.hasArrived()?"Enter stadium":"Travel by coach";
+      if(journey.finished()) travelButton.textContent="Season complete";
+      else if(status!=="available") travelButton.textContent=status==="locked"?"Locked":"Won";
+      else if(traveling) travelButton.textContent="Travelling…";
+      else travelButton.textContent=selected===0||journey.hasArrived()?"Enter stadium":"Travel by coach";
       if(!traveling){const p=data.stops[Math.min(completed-(journey.hasArrived()?0:1),data.stops.length-1)]||data.stops[0];setBus(p.x,p.y);}
     }
     function cancel(){if(frame!==null)cancelAnimationFrame(frame);frame=null;traveling=false;update();}

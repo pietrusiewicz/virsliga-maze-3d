@@ -1006,9 +1006,14 @@ function render() {
   // The camera's facing direction and its "plane" (how wide it sees).
   const dirX = Math.sin(player.angle);
   const dirZ = -Math.cos(player.angle);
-  const planeX = Math.cos(player.angle) * FOV;
-  const planeZ = Math.sin(player.angle) * FOV;
+  // Use the same focal length for horizontal rays, walls and sprites.
+  // Limit portrait zoom so the player can still see the corridor.
+  const focal = Math.min(W * 1.1, Math.max(H, W / (2 * FOV)));
+  const planeScale = W / (2 * focal);
+  const planeX = Math.cos(player.angle) * planeScale;
+  const planeZ = Math.sin(player.angle) * planeScale;
 
+  const shadedWall = shadeColor(club.wall, -24);
   // ---- Shoot one ray per screen column. ----
   for (let x = 0; x < W; x++) {
     // cameraX goes from -1 (left edge of the screen) to +1 (right edge).
@@ -1072,8 +1077,8 @@ function render() {
 
     // Project the wall slice onto the screen: divide by distance —
     // twice as far away = half as tall. That's perspective!
-    const bottom = horizon + (eye * H) / dist; // wall base (height 0)
-    const top = horizon + ((eye - 1) * H) / dist; // wall top (height 1)
+    const bottom = horizon + (eye * focal) / dist; // wall base (height 0)
+    const top = horizon + ((eye - 1) * focal) / dist; // wall top (height 1)
 
     // Pick the wall color. Faces pointing different ways get different
     // shades — that's what makes corners visible and the world look solid.
@@ -1098,23 +1103,32 @@ function render() {
           ? "#b3262d"
           : "#8f1f25";
     } else {
-      ctx.fillStyle = side === 0 ? club.wall : shadeColor(club.wall, -24);
+      ctx.fillStyle = side === 0 ? club.wall : shadedWall;
     }
     ctx.fillRect(x, top, 1, bottom - top);
+
+    // Stadium boards with a club stripe and a dark base at pitch level.
+    if (hitChar !== "E") {
+      const height = bottom - top;
+      ctx.fillStyle = club.secondary;
+      ctx.fillRect(x, top + height * .21, 1, height * .035);
+      ctx.fillStyle = "rgba(0,0,0,.24)";
+      ctx.fillRect(x, bottom - height * .09, 1, height * .09);
+    }
 
     // Draw the hurdles this ray passed through — farthest first, so the
     // nearer ones paint over them correctly.
     for (let i = hurdleDists.length - 1; i >= 0; i--) {
       const hd = hurdleDists[i];
-      const hBottom = horizon + (eye * H) / hd;
-      const hTop = horizon + ((eye - HURDLE_HEIGHT) * H) / hd;
+      const hBottom = horizon + (eye * focal) / hd;
+      const hTop = horizon + ((eye - HURDLE_HEIGHT) * focal) / hd;
       ctx.fillStyle = "#f0c24d"; // training hurdle
       ctx.fillRect(x, hTop, 1, hBottom - hTop);
       if (hd < zBuffer[x]) zBuffer[x] = hd; // hurdles hide sprites behind them too
     }
   }
 
-  drawSprites(horizon, eye, dirX, dirZ, planeX, planeZ);
+  drawSprites(horizon, focal, eye, dirX, dirZ, planeX, planeZ);
   drawMinimap();
   drawPlayerViewOverlay();
 }
@@ -1179,7 +1193,7 @@ function drawPlayerViewOverlay() {
 
 // Draw the coins, ghosts and barriers as "billboards": flat pictures that
 // always face the camera, scaled by distance (far away = small).
-function drawSprites(horizon, eye, dirX, dirZ, planeX, planeZ) {
+function drawSprites(horizon, focal, eye, dirX, dirZ, planeX, planeZ) {
   // Gather everything into one list, each with its picture and size.
   const sprites = [];
   for (const c of coins) {
@@ -1224,9 +1238,9 @@ function drawSprites(horizon, eye, dirX, dirZ, planeX, planeZ) {
 
     // Where on screen, and how big? Everything divides by tY (distance).
     const screenX = (W / 2) * (1 + s.tX / s.tY);
-    const spriteH = (s.h * H) / s.tY;
-    const spriteW = (s.w * H) / s.tY;
-    const bottomY = horizon + ((eye - s.elevation) * H) / s.tY;
+    const spriteH = (s.h * focal) / s.tY;
+    const spriteW = (s.w * focal) / s.tY;
+    const bottomY = horizon + ((eye - s.elevation) * focal) / s.tY;
     const topY = bottomY - spriteH;
 
     const startX = Math.floor(screenX - spriteW / 2);
@@ -1287,6 +1301,7 @@ function nextLevel() {
     resetInput();clearTimers();stopSounds();
     document.exitPointerLock?.();
     seasonMap.complete(currentLevel);
+    updateLeagueTable();
     if(seasonMap.finished()) {
       playFinalWhistleSound();
       showMessage("Away Days complete! All four stadiums won.");

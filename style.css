@@ -395,3 +395,48 @@ body {
     font-size: 0.82rem;
   }
 }
+
+/* Touch controls are only visible for a touchscreen session. */
+#about-menu {
+  background: linear-gradient(rgba(3,11,8,.55),rgba(3,11,8,.72)),
+    repeating-linear-gradient(90deg,#0c6b3d 0 76px,#0b5b35 76px 152px);
+}
+.panel { max-height: 96dvh; overflow-y: auto; }
+.project-partners { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; align-items:center; }
+.project-partners a { color:#24432f; text-decoration:none; padding:8px; border:1px solid #b9c6b9; border-radius:6px; font-size:.85rem; font-weight:700; display:flex; flex-direction:column; align-items:center; gap:6px; }
+.project-partners img { height:32px; width:auto; max-width:110px; object-fit:contain; }
+.project-disclaimer { margin: 18px 0; color:#3f463f; font-size:.78rem; line-height:1.45; }
+#game-canvas { touch-action:none; }
+#mobile-controls { display:none; position:absolute; inset:0; pointer-events:none; z-index:2; }
+#game-screen.touch-mode #mobile-controls { display:block; }
+#touch-joystick, #touch-sprint { pointer-events:auto; touch-action:none; position:absolute; }
+#touch-joystick {
+  left:max(16px,env(safe-area-inset-left)); bottom:max(22px,env(safe-area-inset-bottom));
+  width:clamp(94px,26vw,128px); aspect-ratio:1; border-radius:50%;
+  border:2px solid rgba(255,255,255,.55); background:rgba(5,25,17,.5);
+  display:grid; place-items:center;
+}
+#touch-knob { width:42%; aspect-ratio:1; border-radius:50%; border:2px solid #c5eeae; background:rgba(143,209,79,.75); pointer-events:none; }
+#touch-sprint {
+  right:max(22px,env(safe-area-inset-right)); bottom:max(124px,calc(env(safe-area-inset-bottom) + 108px));
+  border:2px solid rgba(255,255,255,.6); border-radius:50%;
+  width:76px; height:76px; background:rgba(4,22,15,.72); color:#fff; font:inherit; font-weight:800;
+}
+#touch-sprint[aria-pressed="true"] { background:#80bd45; color:#132a16; }
+.touch-tip { position:absolute; right:22px; bottom:210px; font-size:.72rem; color:white; text-shadow:0 1px 3px #000; }
+#game-message { pointer-events:none; z-index:3; }
+#game-screen.touch-mode #lock-hint { display:none; }
+#game-screen.touch-mode #hud { gap:4px; padding:6px; flex-wrap:wrap; max-width:100%; }
+#game-screen.touch-mode .hud-item { font-size:.75rem; min-height:28px; padding:4px 6px; }
+#game-screen.touch-mode #hud-quit { min-height:35px; margin-left:0; }
+#game-screen.touch-mode #league-table { top:auto; bottom:164px; left:12px; width:min(50vw,175px); padding:6px; }
+#game-screen.touch-mode .table-row { font-size:.73rem; gap:3px; grid-template-columns:16px 1fr auto; min-height:24px; }
+#game-screen.touch-mode .table-row em { font-size:.63rem; }
+@media (max-height:480px) {
+  #game-screen.touch-mode #league-table { display:none; }
+  #touch-sprint { bottom:90px; width:64px; height:64px; }
+  .touch-tip { bottom:160px; }
+  .panel { padding:18px; }
+}
+
+.institution-name { font-size:1.55rem; line-height:32px; font-weight:900; letter-spacing:.1em; color:#24432f; }

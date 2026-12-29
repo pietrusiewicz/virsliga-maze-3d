@@ -31,6 +31,7 @@ const screens = {
   main: document.getElementById("main-menu"),
   instructions: document.getElementById("instructions-menu"),
   rules: document.getElementById("rules-menu"),
+  about: document.getElementById("about-menu"),
   game: document.getElementById("game-screen"),
 };
 const clubSelect = document.getElementById("club-select");
@@ -64,6 +65,8 @@ document.addEventListener("click", (event) => {
     cycleDifficulty();
   } else if (action === "show-instructions") {
     showScreen("instructions");
+  } else if (action === "show-about") {
+    showScreen("about");
   } else if (action === "show-rules") {
     showScreen("rules");
   } else if (action === "back-to-main") {
@@ -164,7 +167,7 @@ const LEVELS = [
   // This version keeps the campaign short enough to finish comfortably.
 ];
 
-// How fast rival defenders move on each level (maze squares per frame).
+// How fast rival defenders move on each level (maze squares per 60 Hz simulation tick).
 // The player moves at 0.04 and can sprint, so defenders stay beatable.
 const GHOST_SPEEDS = [0.006, 0.011, 0.016];
 
@@ -492,6 +495,19 @@ let currentLevel = 0;
 let mapGrid = null; // the current level's text map
 let paused = false; // true while a message ("Level Complete!") shows
 let animationId = null; // id of the game loop, so we can stop it
+const clock = VirsligaClock.createClock();
+let touchInput = null;
+let transitionTimer = null, gateHintTimer = null;
+function resetInput() {
+  for (const key of Object.keys(keys)) keys[key] = false;
+  touchInput?.reset();
+  clock.reset();
+}
+function clearTimers() {
+  clearTimeout(transitionTimer);
+  clearTimeout(gateHintTimer);
+  transitionTimer = gateHintTimer = null;
+}
 
 let coins = []; // coins still to collect: {x, z, phase}
 let coinsTotal = 0;
@@ -519,11 +535,11 @@ const keys = {
 };
 
 // Tuning numbers. Change these to make the game feel different.
-const MOVE_SPEED = 0.04; // walking speed (squares per frame)
+const MOVE_SPEED = 0.04; // walking speed (squares per simulation tick)
 const SPRINT_MULTIPLIER = 1.65; // hold Shift to run like a winger
 const PLAYER_RADIUS = 0.22; // how "wide" the player is, for wall bumping
 const CATCH_DISTANCE = 0.28; // smaller value makes tackles more forgiving
-const SAFE_START_FRAMES = 180; // about 3 seconds at 60 fps
+const SAFE_START_FRAMES = 180; // exactly 3 seconds of active simulation
 const HURDLE_HEIGHT = 0.35; // visual height of low training obstacles
 const MOUSE_SENSITIVITY = 0.0025; // how much the view turns per pixel of mouse
 const FOV = 0.66; // field of view — how wide the camera sees
@@ -718,11 +734,13 @@ function updateGhosts() {
 // The player was caught: game over, back to the main menu.
 function onPlayerCaught() {
   paused = true; // freeze the world
-  document.exitPointerLock(); // give the mouse back
+  document.exitPointerLock?.(); // give the mouse back
+  resetInput();
+  clearTimers();
   stopSounds();
   playTackleSound();
   showMessage("A rival defender won the ball. Game over!");
-  setTimeout(() => {
+  transitionTimer = setTimeout(() => {
     hideMessage();
     stopGame();
     showScreen("main");
@@ -775,11 +793,11 @@ function onMouseLook(e) {
   player.pitch = Math.max(-0.4, Math.min(0.4, player.pitch));
 }
 
-function requestMouseControl() {
-  if (!animationId || !canvas) return;
+function requestMouseControl(event) {
+  if (!animationId || !canvas || touchInput?.isTouch() || event?.pointerType === "touch") return;
   canvas.focus();
   if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
-    canvas.requestPointerLock();
+    try { canvas.requestPointerLock()?.catch?.(() => {}); } catch {}
   }
 }
 
@@ -787,18 +805,31 @@ function requestMouseControl() {
 function setupPointerLock() {
   const hint = document.getElementById("lock-hint");
   const gameScreen = document.getElementById("game-screen");
-
   canvas.addEventListener("click", requestMouseControl);
-  gameScreen.addEventListener("click", requestMouseControl);
+  touchInput = VirsligaTouch.createTouchControls({
+    canvas, screen: gameScreen,
+    joystick: document.getElementById("touch-joystick"),
+    knob: document.getElementById("touch-knob"),
+    sprint: document.getElementById("touch-sprint"),
+    active: () => animationId !== null && !paused,
+    onLook: (dx,dy) => {
+      player.angle += dx * 0.006;
+      player.pitch = Math.max(-0.4, Math.min(0.4, player.pitch - dy * 0.003));
+    },
+    onChange: () => { if (animationId !== null) updateHud(); },
+  });
+  window.addEventListener("blur", resetInput);
+  document.addEventListener("visibilitychange", resetInput);
 
   // Show the "click to look around" hint whenever the mouse is NOT captured.
   document.addEventListener("pointerlockchange", () => {
     const locked = document.pointerLockElement === canvas;
-    hint.classList.toggle("hidden", locked);
+    hint.classList.toggle("hidden", locked || touchInput?.isTouch());
+    if (!locked && !touchInput?.isTouch()) resetInput();
   });
 
   document.addEventListener("pointerlockerror", () => {
-    hint.classList.remove("hidden");
+    if (!touchInput?.isTouch()) hint.classList.remove("hidden");
   });
 
   document.addEventListener("mousemove", onMouseLook);
@@ -840,8 +871,11 @@ function isBlocked(x, z) {
 function movePlayer() {
   // --- 1. Which way is the player trying to go? ---
   // f = forward/back (-1, 0, or 1), s = strafe right/left.
-  const f = (keys.forward ? 1 : 0) - (keys.back ? 1 : 0);
-  const s = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  const touch = touchInput?.read() || {forward: 0, strafe: 0, sprint: false};
+  let f = (keys.forward ? 1 : 0) - (keys.back ? 1 : 0) + touch.forward;
+  let s = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + touch.strafe;
+  const length = Math.hypot(f,s);
+  if (length > 1) { f /= length; s /= length; }
 
   // "Forward" means "the way you are facing". We turn the facing angle
   // into world steps with sin/cos (school trigonometry doing real work!).
@@ -851,16 +885,11 @@ function movePlayer() {
   const rightZ = Math.sin(player.angle);
 
   const isMoving = f !== 0 || s !== 0;
-  const speed = MOVE_SPEED * (keys.sprint && isMoving ? SPRINT_MULTIPLIER : 1);
+  const speed = MOVE_SPEED * ((keys.sprint || touch.sprint) && isMoving ? SPRINT_MULTIPLIER : 1);
   let dx = (f * dirX + s * rightX) * speed;
   let dz = (f * dirZ + s * rightZ) * speed;
 
-  // Walking diagonally would be faster than walking straight —
-  // scale it down so every direction is the same speed.
-  if (f !== 0 && s !== 0) {
-    dx *= 0.7071; // 1 / sqrt(2)
-    dz *= 0.7071;
-  }
+  // The keyboard and analog joystick vector is already clamped above.
 
   // Move one axis at a time and skip the move if it bumps a wall. Doing X
   // and Z separately lets the player slide smoothly along walls.
@@ -892,7 +921,8 @@ function checkCoins() {
       updateHud();
       if (doorIsOpen()) {
         showMessage("Gate open! Sprint to the green exit.");
-        setTimeout(() => {
+        clearTimeout(gateHintTimer);
+        gateHintTimer = setTimeout(() => {
           if (!paused) hideMessage();
         }, 1200);
       }
@@ -1050,7 +1080,8 @@ function render() {
 }
 
 function drawPlayerViewOverlay() {
-  const bob = Math.sin(Date.now() / 130) * (keys.forward || keys.back || keys.left || keys.right ? 5 : 1.5);
+  const touchMove = touchInput?.read();
+  const bob = Math.sin(Date.now() / 130) * (keys.forward || keys.back || keys.left || keys.right || touchMove?.forward || touchMove?.strafe ? 5 : 1.5);
   const baseY = H - 74 + bob;
   const sleeveY = H - 92 + bob;
 
@@ -1112,7 +1143,6 @@ function drawSprites(horizon, eye, dirX, dirZ, planeX, planeZ) {
   // Gather everything into one list, each with its picture and size.
   const sprites = [];
   for (const c of coins) {
-    c.phase += 0.06; // makes the coin bob up and down invitingly
     sprites.push({
       x: c.x,
       z: c.z,
@@ -1218,15 +1248,17 @@ function drawMinimap() {
    move everything, then draw the whole picture again.
    ===================================================================== */
 
-function gameLoop() {
+function gameLoop(timestamp) {
   animationId = requestAnimationFrame(gameLoop);
-
-  // While a message is showing ("Level Complete!"), the world freezes.
-  if (!paused) {
+  clock.advance(timestamp, () => {
+    if (paused) return false;
     movePlayer();
+    if (paused) return false;
     moveBarriers();
     updateGhosts();
-  }
+    for (const c of coins) c.phase += 0.06;
+    return !paused;
+  });
   render();
 }
 
@@ -1245,15 +1277,17 @@ function loadLevel(index) {
 // Advance to the next level, or show the win screen if there are no more.
 function nextLevel() {
   paused = true; // freeze while the message shows
+  resetInput();
+  clearTimers();
   currentLevel++;
 
   if (currentLevel >= LEVELS.length) {
     // The player beat the final level. Congratulate and return to menu.
-    document.exitPointerLock();
+    document.exitPointerLock?.();
     stopSounds();
     playFinalWhistleSound();
     showMessage("You won the Virsliga Maze 3D season!");
-    setTimeout(() => {
+    transitionTimer = setTimeout(() => {
       hideMessage();
       stopGame();
       showScreen("main");
@@ -1264,9 +1298,10 @@ function nextLevel() {
 
   playLatvianLevelShout();
   showMessage(`${CLUBS[currentLevel - 1].name} cleared! Next stadium.`);
-  setTimeout(() => {
+  transitionTimer = setTimeout(() => {
     hideMessage();
     loadLevel(currentLevel);
+    clock.reset();
     paused = false;
   }, 1500);
 }
@@ -1286,7 +1321,7 @@ function updateHud() {
   document.getElementById("hud-gate").textContent =
     mapGrid && doorIsOpen() ? "Open" : "Locked";
   document.getElementById("hud-difficulty").textContent = difficultyLabel;
-  document.getElementById("hud-pace").textContent = keys.sprint ? "Sprint" : "Run";
+  document.getElementById("hud-pace").textContent = (keys.sprint || touchInput?.read().sprint) ? "Sprint" : "Run";
   updateLeagueTable();
 }
 
@@ -1338,6 +1373,8 @@ function hideMessage() {
 function startGame() {
   currentLevel = 0;
   paused = false;
+  clearTimers();
+  resetInput();
   setPlayerClub(clubSelect.value);
 
   // Prepare the drawing board and the sprite art the first time only.
@@ -1353,9 +1390,9 @@ function startGame() {
   loadLevel(currentLevel);
 
   // Show the "click to look around" hint until the player clicks.
-  document.getElementById("lock-hint").classList.remove("hidden");
+  touchInput?.refreshMode();
 
-  if (!animationId) gameLoop();
+  if (animationId === null) animationId = requestAnimationFrame(gameLoop);
 }
 
 function stopGame() {
@@ -1363,9 +1400,11 @@ function stopGame() {
     cancelAnimationFrame(animationId);
     animationId = null;
   }
+  clearTimers();
+  resetInput();
   window.removeEventListener("keydown", onKeyDown);
   window.removeEventListener("keyup", onKeyUp);
-  document.exitPointerLock(); // give the mouse back to the menus
+  document.exitPointerLock?.(); // give the mouse back to the menus
   hideMessage();
   stopSounds();
 }

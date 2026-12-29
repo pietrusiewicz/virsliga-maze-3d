@@ -2,6 +2,16 @@
 
 A first-person 3D maze game built with plain HTML, CSS, and JavaScript. This project is a customized raycasting game with a Virsliga theme, inspired by Latvia's top football league.
 
+## Erasmus+ BIP — project origin
+
+Virsliga Maze 3D was originally developed during the Erasmus+ **Blended Intensive Programme (BIP)** at Riga Technical University (RTU), Liepāja, Latvia, in summer 2026, in connection with studies at the Academy of Applied Sciences in Elbląg (ANS). The course focused on implementing graphics engines and interactive mazes with HTML, CSS and JavaScript. The Virsliga football theme connects the student project with Latvia.
+
+<img src="assets/eu-emblem.svg" alt="European Union emblem" height="42" /> &nbsp; <img src="assets/ans-elblag.webp" alt="Academy of Applied Sciences in Elbląg logo" height="42" /> &nbsp; **RTU Liepāja Academy**
+
+[University announcement about the BIP in Latvia](https://ans-elblag.pl/studenci-informatyki-ans-w-elblagu-na-bip-na-lotwie/) · [Erasmus+](https://erasmus-plus.ec.europa.eu/) · [RTU Liepāja](https://www.rtu.lv/en/liepaja)
+
+This is an independent educational fan game, not an official product of or endorsement by the universities, the European Union or the football league. The institutional marks identify the programme and its academic context; no separate funding or sponsorship of this game is claimed.
+
 ## How to Run
 
 Open `index.html` in a browser. No libraries or build step are required.
@@ -12,6 +22,8 @@ Open `index.html` in a browser. No libraries or build step are required.
 - W A S D or arrow keys: move
 - Shift: sprint
 - Esc: release the mouse cursor
+- Touchscreen: left joystick to move, swipe the pitch to look, hold Sprint to run
+- A fixed 60 Hz simulation keeps movement, barriers, opponents and the initial grace period consistent across different display refresh rates.
 
 ## Difficulty
 
@@ -44,8 +56,27 @@ The project does not copy official crests or trademarks. Player sprites, balls, 
 - `index.html` - menus, instructions, HUD, and game screen
 - `style.css` - menu, HUD, and message styling
 - `script.js` - raycasting engine, levels, controls, defender AI, sounds, and sprites
+- `game-clock.js` - fixed-step simulation clock
+- `touch-controls.js` - joystick, touchscreen camera and sprint
+- `tests/` - simulation and browser checks
 - `sounds/` - local WAV effects for kickoff, ball collection, tackles, level completion, and the final whistle
 
 ## Tech Stack
 
 HTML, CSS, and vanilla JavaScript. The 3D view is rendered with raycasting on a single `<canvas>`.
+
+
+## Planned expansion — Away Days
+
+- Interactive Latvia campaign map with club cities and stadium destinations.
+- Match-day road trips between cities as the route through the campaign.
+- Stadium challenges, travel progress and a results-based fictional league table.
+- Separate game engine, campaign, opponent behaviour and audio modules.
+
+These are planned features, not part of the current playable campaign.
+
+## Branding sources
+
+- [ANS logo and emblem](https://ans-elblag.pl/logo-i-godlo-uczelni/): official logo, unchanged.
+- [European Union emblem](https://european-union.europa.eu/principles-countries-history/symbols/european-flag_en): official colour SVG, used solely for programme identification ([terms](https://european-union.europa.eu/legal-notice_en)).
+- [RTU brand assets](https://zimols.rtu.lv/en/downloads/): the Liepāja Academy-specific logo is restricted to authorised RTU staff downloads, so the institution is identified by its name here rather than an imitation logo.

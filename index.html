@@ -36,6 +36,7 @@
 
       <button class="btn btn-primary" data-action="start">Start Game</button>
       <button class="btn" data-action="show-instructions">Instructions</button>
+      <button class="btn" data-action="show-about">About / Erasmus+ BIP</button>
     </div>
   </section>
 
@@ -49,6 +50,7 @@
         <li>Move the mouse to look around the stadium maze.</li>
         <li>Move with <b>W A S D</b> or the arrow keys.</li>
         <li>Hold <b>Shift</b> to sprint.</li>
+        <li>On a touchscreen: use the left joystick, swipe the pitch to look, and hold <b>Sprint</b>.</li>
         <li>Click <b>Difficulty</b> to cycle Easy, Medium, and Hard like in Minecraft.</li>
         <li>Collect every <b>ball</b> to unlock the gate to the next club.</li>
         <li>Enter the <b>green gate</b> when the sector is open.</li>
@@ -77,6 +79,21 @@
     </div>
   </section>
 
+  <section id="about-menu" class="screen">
+    <div class="panel about-panel">
+      <p class="kicker">Erasmus+ BIP · Latvia 2026</p>
+      <h2 class="title">From Elbląg to Liepāja</h2>
+      <p class="subtitle">An independent student project originally developed during an Erasmus+ Blended Intensive Programme hosted by Riga Technical University in Liepāja, Latvia, in connection with studies at the Academy of Applied Sciences in Elbląg.</p>
+      <div class="project-partners" aria-label="Programme and institutions">
+        <a href="https://erasmus-plus.ec.europa.eu/"><img src="assets/eu-emblem.svg" alt="European Union emblem">Erasmus+ BIP</a>
+        <a href="https://ans-elblag.pl/"><img src="assets/ans-elblag.webp" alt="Akademia Nauk Stosowanych w Elblągu logo">ANS Elbląg</a>
+        <a href="https://www.rtu.lv/en/liepaja"><span class="institution-name">RTU</span>Liepāja Academy</a>
+      </div>
+      <p class="project-disclaimer">Educational fan game; not an official product or endorsement of the institutions or the football league.</p>
+      <button class="btn" data-action="back-to-main">Back to Menu</button>
+    </div>
+  </section>
+
   <section id="game-screen" class="screen">
     <canvas id="game-canvas"></canvas>
     <div id="crosshair"></div>
@@ -100,6 +117,11 @@
       <div id="table-row-2" class="table-row player-club"><span id="table-rank-2">6</span><b id="table-club-2">FK Liepaja</b><em id="table-note-2">climbing</em></div>
     </aside>
 
+    <div id="mobile-controls" aria-label="Touch controls">
+      <div id="touch-joystick" role="group" aria-label="Movement joystick"><span id="touch-knob"></span></div>
+      <button id="touch-sprint" type="button" aria-pressed="false">Sprint</button>
+      <span class="touch-tip">Swipe pitch to look</span>
+    </div>
     <div id="game-message" class="hidden">
       <div class="message-box">
         <p id="message-text">Level complete!</p>
@@ -107,6 +129,8 @@
     </div>
   </section>
 
+  <script src="game-clock.js"></script>
+  <script src="touch-controls.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

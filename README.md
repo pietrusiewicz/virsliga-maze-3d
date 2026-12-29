@@ -4,7 +4,11 @@ A first-person 3D maze game built with plain HTML, CSS, and JavaScript. This pro
 
 ![Current game: stadium campaign, gameplay and controls](docs/away-days.svg)
 
-## Erasmus+ BIP — project origin
+|   |   |   |
+| --- | --- | --- |
+| [![Away Days](docs/nav/campaign.svg)](#away-days-campaign) | [![Controls](docs/nav/controls.svg)](#controls) | [![Erasmus+ BIP](docs/nav/bip.svg)](#erasmus-bip) |
+
+## Erasmus+ BIP
 
 Virsliga Maze 3D began as a student project during the Erasmus+ **Blended Intensive Programme (BIP)** at **RTU Liepāja Academy**, part of Riga Technical University in Latvia, in summer 2026. Students from **Akademia Nauk Stosowanych w Elblągu (ANS Elbląg)** explored how to build graphics engines and interactive mazes in HTML, CSS and JavaScript. The game applies those ideas to a football trip across Latvia.
 
@@ -71,7 +75,7 @@ The project does not copy official crests or trademarks. Player sprites, balls, 
 HTML, CSS, and vanilla JavaScript. The 3D view is rendered with raycasting on a single `<canvas>`.
 
 
-## Away Days — Latvia campaign
+## Away Days campaign
 
 Choose **Away Days** to progress from Liepāja through Jelgava and Rīga to Daugavpils. Win the stadium challenge to unlock the next destination, then follow the coach journey on the SVG map and enter the next maze. Each completed challenge earns three fictional points. The original three-level classic mode remains available.
 

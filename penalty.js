@@ -7,7 +7,7 @@
   const touch=matchMedia("(pointer:coarse)");
   let club, phase="off", start, last, frame, target, shot, plan, input, aimPointer;
   const mouse=get("mouse"), buttons=get("buttons");
-  let mouseMode=false;
+  let mouseMode=!touch.matches;
   const C=window.CareerModel, careerToken=new URLSearchParams(location.search).get("highlight"), KEY="virsliga-career-v1";
   let activeCareer=null, careerMinute=0, careerOutcome=null;
   function readCareer(){try{return C.restore(JSON.parse(localStorage.getItem(KEY)));}catch{return C.fresh();}}
@@ -53,7 +53,15 @@
   mouse.onclick=()=>setMode(true);
   buttons.onclick=()=>setMode(false);
 
-  let accuracy=0, strength=0;
+  let accuracy=0, strength=0, shotStyle="normal", approach={x:0,z:0}, walk=0, walkBlend=0;
+  function selectStyle(style){
+    if(!["ready","charge"].includes(phase))return;
+    shotStyle=style;
+    const button=get("style");button.textContent=style==="panenka"?"Panenka":"Normal shot";
+    button.setAttribute("aria-pressed",String(style==="panenka"));
+  }
+  get("style").onclick=()=>selectStyle(shotStyle==="panenka"?"normal":"panenka");
+  pitch.addEventListener("wheel",e=>{if(phase==="off")return;e.preventDefault();if(e.deltaY)selectStyle(e.deltaY<0?"panenka":"normal");},{passive:false});
   const seconds=()=>performance.now()/1000;
   const canAim=()=>["ready","charge","run"].includes(phase);
   function score() {
@@ -74,20 +82,24 @@
     shot=null;
     plan={side:0};
     target=M.aim(0,1.25);
+    approach={x:0,z:0};walk=walkBlend=0;
     input=aimPointer=null;
     accuracy=strength=0;
     keys.clear();
     start=last=seconds();
-    mouse.disabled=buttons.disabled=false;
+    mouse.disabled=buttons.disabled=get("style").disabled=false;
+    selectStyle(shotStyle);
+    mouse.setAttribute("aria-pressed",String(mouseMode));
+    buttons.setAttribute("aria-pressed",String(!mouseMode));
     shoot.hidden=mouseMode && !touch.matches;
     shoot.disabled=false;
     get("cue").textContent="Press in green";
     get("feedback").textContent="";
     get("guide").textContent=mouseMode
       ? (touch.matches ? "Hold on goal in green, drag to aim, release to kick. Or use Shoot."
-                       : "Move to aim. Hold left click in green, release to kick.")
+                       : "WASD: move. Aim at goal, hold left click and release. Wheel ↑ Panenka; ↓ normal.")
       : (touch.matches ? "Drag on goal to aim. Hold Shoot in green, release to kick."
-                       : "Aim with arrows or WASD. Hold Space or Shoot in green, release to kick.");
+                       : "WASD: move. Arrows or mouse: aim. Hold click, Space or Shoot. P toggles Panenka.");
     score();
   }
   function restart(){
@@ -123,9 +135,10 @@
     strength=M.power(seconds()-start);
     plan=M.guess();
     phase="run";
+    get("style").disabled=true;
     start=seconds();
     shoot.disabled=true;
-    get("guide").textContent="Last chance to adjust your aim";
+    get("guide").textContent="Run-up · keep aiming until contact";
   }
   function tick(){
     const now=seconds(), delta=Math.min(.06,now-last);
@@ -139,13 +152,20 @@
       if(careerMinute===90){phase="final";get("feedback").textContent="";const final=C.scoreAt(activeCareer.state,activeCareer.match,90,careerOutcome);get("total").textContent=final.homeGoals+" – "+final.awayGoals+" · "+careerOutcome;get("final").hidden=false;get("back").focus();return;}
     }
     if(canAim()){
-      const dir=M.direction(keys);
-      target=M.aim(target.x+dir.x*delta*3.3,target.y+dir.y*delta*1.65);
+      const dir=M.aimDirection(keys);
+      target=M.aim(target.x+dir.x*delta*3.3,target.y+dir.z*delta*1.65);
     }
+    if(phase==="ready"){
+      const move=M.moveDirection(keys), previous=approach;
+      approach=M.approachOffset(approach.x+move.x*delta*1.4,approach.z+move.z*delta*1.4,pitch.clientWidth<pitch.clientHeight);
+      const moving=Math.hypot(approach.x-previous.x,approach.z-previous.z)>1e-5;
+      if(moving)walk+=delta*12;
+      walkBlend=M.clamp(walkBlend+(moving?1:-1)*delta*9,0,1);
+    }else walkBlend=0;
     if(phase==="ready") accuracy=M.timing(elapsed);
     if(phase==="charge") strength=M.power(elapsed);
     if(phase==="run" && elapsed>=M.runTime){
-      shot=M.shoot(target,strength,accuracy,plan);
+      shot=M.shoot(target,strength,accuracy,plan,Math.random,shotStyle);
       phase="flight";
       start+=M.runTime;
       elapsed=now-start;
@@ -175,7 +195,7 @@
     get("fill").style.width=Math.round(strength*100)+"%";
     get("fill").style.background=strength>.85?"#ff7651":strength>.78?"#ffd465":"#a1ee6a";
     get("percent").textContent=Math.round(strength*100)+"%";
-    view.render({club,target,plan,shot,now,run:shot?1:phase==="run"?elapsed/M.runTime:0,
+    view.render({club,target,plan,shot,now,approach,walk,walkBlend,run:shot?1:phase==="run"?elapsed/M.runTime:0,
       flight:shot?(phase==="outro"?shot.duration+1.24:elapsed):0});
     frame=requestAnimationFrame(tick);
   }
@@ -196,8 +216,9 @@
       if(!e.repeat) phase==="charge" ? cancelInput() : exit();
       return;
     }
-    if(phase==="final" || mouseMode) return;
-    if(e.code==="Space" && [mouse,buttons,get("leave")].includes(e.target)) return;
+    if(phase==="final") return;
+    if(e.code==="KeyP"&&!e.repeat){selectStyle(shotStyle==="panenka"?"normal":"panenka");return;}
+    if(e.code==="Space" && [mouse,buttons,get("leave"),get("style")].includes(e.target)) return;
     if(e.code==="Space"){
       e.preventDefault();
       if(!e.repeat) press("space");
@@ -218,19 +239,18 @@
   window.addEventListener("blur",cancelInput);
   window.addEventListener("resize",()=>{ if(phase!=="off") view.resize(); });
   function aimAt(e){
-    const hover=mouseMode && e.pointerType==="mouse";
+    const hover=e.pointerType==="mouse" && (mouseMode || phase==="ready");
     if(canAim() && (hover || aimPointer===e.pointerId)){
       target=view.targetAt(e.clientX,e.clientY);
     }
   }
   pitch.onpointerdown=e=>{
     if(!canAim() || e.button!==0 || aimPointer!==null) return;
-    if(!mouseMode && e.pointerType==="mouse") return;
     e.preventDefault();
     aimPointer=e.pointerId;
     pitch.setPointerCapture(aimPointer);
     aimAt(e);
-    if(mouseMode) press(e.pointerId);
+    if(mouseMode || e.pointerType==="mouse") press(e.pointerId);
   };
   pitch.onpointerup=e=>{
     aimAt(e);

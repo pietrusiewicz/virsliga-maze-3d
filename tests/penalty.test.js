@@ -48,8 +48,9 @@ test("keyboard direction normalises diagonals and cancels opposite keys",()=>{
 test("run-up uses stable planted feet, then contacts the stationary ball",()=>{
   for(const narrow of [false,true]){
     const pose=(t,f=0)=>M.kickPose(t,f,narrow);
-    assert.deepEqual(pose(.34).right,pose(.60).right);
-    assert.deepEqual(pose(.37).left,pose(.56).left);
+    assert.deepEqual(pose(.24).right,pose(.40).right);
+    assert.deepEqual(pose(.65).right,pose(.80).right);
+    assert.deepEqual(pose(.44).left,pose(.60).left);
     const plant=pose(.82).left;
     for(const t of [.86,.94,1]) assert.deepEqual(pose(t).left,plant);
     for(const f of [.05,.20,.42,.8]) assert.deepEqual(pose(1,f).left,plant);
@@ -62,7 +63,9 @@ test("run-up uses stable planted feet, then contacts the stationary ball",()=>{
     assert.ok(Math.hypot(toe[0]-ball.x,toe[1]-ball.y,toe[2]-ball.z)<1e-8);
     assert.ok(pose(1,.15).right[1]>ankle[1]);
     assert.ok(M.ball(shot,.15).z>0);
-    assert.equal(M.runTime,.78);
+    assert.equal(M.runTime,1.08);
+    assert.ok(pose(.53).right[1]>.2);
+    assert.notEqual(pose(.82).yaw,pose(1).yaw);
   }
 });
 test("run-up and follow-through stay continuous for either screen orientation",()=>{
@@ -83,3 +86,20 @@ test("run-up and follow-through stay continuous for either screen orientation",(
   }
 });
 
+
+test("Panenka has a slower high flight while preserving the aimed finish",()=>{
+ const target=M.aim(2.6,.9),normal=M.shoot(target,.65,0,centre,neutral),chip=M.shoot(target,.65,0,centre,neutral,"panenka");
+ assert.equal(chip.style,"panenka");assert.ok(chip.duration>normal.duration);
+ assert.ok(M.ball(chip,chip.duration/2).y>M.ball(normal,normal.duration/2).y+.5);
+ const impact=M.ball(chip,chip.duration);assert.ok(Math.abs(impact.x-target.x)<1e-8&&Math.abs(impact.y-target.y)<1e-8);
+});
+
+test("WASD moves while arrows aim; bounded approaches keep the planted foot and contact",()=>{
+ assert.deepEqual(M.moveDirection(new Set(["KeyW","ArrowRight"])),{x:0,z:1});
+ assert.deepEqual(M.aimDirection(new Set(["KeyW","ArrowRight"])),{x:1,z:0});
+ for(const narrow of [false,true]){
+  const offset=M.approachOffset(4,-4,narrow),start=M.kickPose(0,0,narrow,offset),base=M.kickPose(0,0,narrow);
+  assert.notDeepEqual(start.hip,base.hip);assert.deepEqual(M.kickPose(1,0,narrow,offset).left,M.kickPose(1,0,narrow).left);
+  assert.deepEqual(M.kickPose(1,0,narrow,offset).right,M.kickPose(1,0,narrow).right);
+ }
+});

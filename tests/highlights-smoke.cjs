@@ -31,8 +31,8 @@ const server=http.createServer((req,res)=>{
    await page.waitForFunction(()=>parseInt(document.querySelector("#pk-percent").textContent)>=60);
    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
   }else{
-   await page.click("#pk-mouse");await page.mouse.move(830,250);await page.mouse.down();
-   await page.waitForFunction(()=>parseInt(document.querySelector("#pk-percent").textContent)>=60);await page.mouse.up();
+   assert.equal(await page.getAttribute("#pk-mouse","aria-pressed"),"true");await page.mouse.move(830,250);await page.mouse.wheel(0,-120);await page.waitForFunction(()=>document.querySelector("#pk-style").getAttribute("aria-pressed")==="true");await page.mouse.down();
+   await page.waitForFunction(()=>parseInt(document.querySelector("#pk-percent").textContent)>=60);await page.screenshot({path:"screenshots/career-mouse-charge.png"});await page.mouse.up();
   }
   await page.waitForSelector("#pk-final:not([hidden])");assert.match(await page.textContent("#pk-score"),/90'/);
   assert.equal(Object.keys((await read()).results).length,0); // do not credit until save

@@ -125,17 +125,18 @@ function penaltyView(canvas) {
     poly("#251e29",[a-r,b],[a-r*.75,b-r],[a+r*.4,b-r*1.15],[a+r,b-r*.55],
       [a+r*.89,b+r*.27],[a+r*.55,b+(front?-.46:.6)*r],[a-r*.69,b+(front?-.57:.55)*r]);
   }
-  function striker(club,progress,flight) {
-    const pose=M.kickPose(progress,flight,w<h);
+  function striker(club,progress,flight,approach,walk,walkBlend) {
+    const pose=M.kickPose(progress,flight,w<h,approach,walk,walkBlend);
     const [x,hip,z]=pose.hip, [leanX,leanZ]=pose.lean;
-    const pos=(dx,y,dz=0)=>[x+dx,y,z+dz];
+    const cs=Math.cos(pose.yaw), sn=Math.sin(pose.yaw);
+    const pos=(dx,y,dz=0)=>[x+dx*cs+dz*sn,y,z-dx*sn+dz*cs];
     const shoulderY=hip+.52, headY=hip+.79;
     shadow(x,z,.49);
     for(const side of [-1,1]) {
       const foot=side===-1?pose.left:pose.right;
       const upper=pos(.11*side,hip);
       // A forward knee bend, independent of the planted shoe.
-      const bend=.10+.12*Math.max(0,foot[1]-.075);
+      const bend=.10+.28*Math.max(0,foot[1]-.075);
       const knee=[(upper[0]+foot[0])*.5+.025*side,
         (upper[1]+foot[1])*.5+.025,(upper[2]+foot[2])*.5+bend];
       limb(upper,knee,.123,.089,club.secondary);
@@ -181,12 +182,12 @@ function penaltyView(canvas) {
     head(neck[0]+d*.14,neck[1]+.17,z,true);
   }
   function render(state) {
-    const {club,target,run,shot,flight,now,plan}=state;
+    const {club,target,run,shot,flight,now,plan,approach,walk,walkBlend}=state;
     ctx.drawImage(scenery,0,0,w,h);
     goalie(plan,shot?flight:run*M.runTime-M.runTime,run===0?.12*Math.sin(now*3):0);
     const ball=shot?M.ball(shot,flight):{x:0,y:.11,z:0};
     shadow(ball.x,ball.z,.145);
-    striker(club,run,flight);
+    striker(club,run,flight,approach,walk,walkBlend);
     if(!shot){
       const [x,y]=project([target.x,target.y,11]);
       const r=Math.max(10,unit*.21);

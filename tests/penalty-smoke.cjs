@@ -21,13 +21,13 @@ async function play(browser,mobile) {
   assert.equal(await page.innerText("#pk-team"),"FS Jelgava");
   const cdp=await page.context().newCDPSession(page);
   const touch=(type,...touchPoints)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints});
-  const box=await page.locator("#pk-shoot").boundingBox();
-  const finger={id:1,x:box.x+box.width/2,y:box.y+box.height/2};
+  const box=mobile?await page.locator("#pk-shoot").boundingBox():null;
+  const finger=mobile?{id:1,x:box.x+box.width/2,y:box.y+box.height/2}:null;
   const held=()=>page.waitForFunction(()=>parseInt(document.querySelector("#pk-percent").textContent)>=15);
   const completed=page.locator("#pk-dots .Goal,#pk-dots .Saved,#pk-dots .Miss");
-  async function checkCancelled(){
+  async function checkCancelled(count=0){
     await page.waitForFunction(()=>document.querySelector("#pk-percent").textContent==="0%");
-    assert.equal(await completed.count(),0);
+    assert.equal(await completed.count(),count);
     assert(await page.isEnabled("#pk-mouse"));
     assert(await page.isEnabled("#pk-buttons"));
   }
@@ -36,13 +36,34 @@ async function play(browser,mobile) {
     const pixel=document.querySelector("#pk-pitch").getContext("2d").getImageData(x,y,1,1).data;
     return pixel[0]===250 && pixel[1]===255 && pixel[2]===145;
   },[x,y],{timeout:1500});
-  assert.equal(await page.getAttribute("#pk-buttons","aria-pressed"),"true");
+  assert.equal(await page.getAttribute(mobile?"#pk-buttons":"#pk-mouse","aria-pressed"),"true");
   if(mobile){
+    await click("#pk-style");assert.equal(await page.getAttribute("#pk-style","aria-pressed"),"true");await click("#pk-style");
     await touch("touchStart",finger);
     await held();
     await touch("touchCancel");
     await checkCancelled();
   } else {
+    // Desktop starts with mouse aim. The displayed reticle follows opposite goal corners.
+    await page.mouse.move(455,285);await reticle(455,285);
+    await page.mouse.move(830,250);await reticle(830,250);
+    const playerX=()=>page.evaluate(()=>{
+      const c=document.querySelector("#pk-pitch"), data=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
+      let sum=0,count=0;
+      for(let y=Math.floor(c.height*.40);y<c.height*.81;y++)for(let x=0;x<c.width;x++){
+        const i=(y*c.width+x)*4;
+        if(data[i]===199&&data[i+1]===31&&data[i+2]===45){sum+=x;count++;}
+      }
+      return count?sum/count:NaN;
+    });
+    const before=await playerX();assert(Number.isFinite(before));
+    await page.keyboard.down("d");await page.waitForTimeout(380);await page.keyboard.up("d");
+    assert((await playerX())>before+15);await reticle(830,250);
+    await page.mouse.wheel(0,-120);await page.waitForFunction(()=>document.querySelector("#pk-style").getAttribute("aria-pressed")==="true");
+    await page.mouse.wheel(0,120);await page.waitForFunction(()=>document.querySelector("#pk-style").getAttribute("aria-pressed")==="false");
+    await page.keyboard.press("p");assert.equal(await page.getAttribute("#pk-style","aria-pressed"),"true");await page.keyboard.press("p");
+    await page.mouse.down();await held();await page.keyboard.press("Escape");await page.mouse.up();await checkCancelled();
+    await click("#pk-buttons");
     await page.keyboard.down("Space");
     await held();
     await page.click("#pk-mouse",{force:true});
@@ -68,8 +89,8 @@ async function play(browser,mobile) {
     if(!mobile && i===1){
       await click("#pk-buttons");
       assert(await page.isVisible("#pk-shoot"));
-      await page.mouse.click(455,285);
-      assert(await page.isEnabled("#pk-mouse"));
+      await page.mouse.move(455,285);await reticle(455,285);
+      await page.mouse.down();await held();await page.keyboard.press("Escape");await page.mouse.up();await checkCancelled(1);
     }
     if(!mobile && i===4) await click("#pk-mouse");
     if(mouseShot){
@@ -98,6 +119,8 @@ async function play(browser,mobile) {
       await page.mouse.up();
       await page.mouse.move(485,290);
       await reticle(485,290);
+      if(i===0){await page.waitForTimeout(300);await page.screenshot({path:"screenshots/runup-desktop.png"});}
+      if(i===4){await page.waitForTimeout(850);await page.screenshot({path:"screenshots/kick-contact-desktop.png"});}
       assert(await page.isDisabled("#pk-buttons"));
     } else {
       if(buttonShot) await page.mouse.up();

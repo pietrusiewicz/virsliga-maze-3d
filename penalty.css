@@ -99,3 +99,5 @@
   #pk-controls { top:51px; left:2%; }
   #penalties #pk-controls button { font-size:11px; padding:8px 6px; }
 }
+
+#penalties #pk-style{display:block;width:100%;margin:0 0 7px;padding:4px 8px;font-size:12px;background:#1f3647;color:#e8f4dc;border-color:#637987;text-align:left}#penalties #pk-style[aria-pressed="true"]{background:#ffb4a5;color:#161513;border-color:#ff8d79}#pk-style:disabled{opacity:.7}

@@ -61,6 +61,50 @@
     return {x:shot.x*t, z:11*t+bounce*Math.min(shot.result==="Goal"?1.25:5,after*10),
       y:Math.max(.11,.11+(shot.y-.11)*t+4.905*shot.duration**2*t*(1-t)-4.905*after**2)};
   }
+  // Articulated run-up in metres. Feet are world-space anchors during stance,
+  // and a planted left foot remains fixed until the follow-through finishes.
+  const smooth = t => t*t*(3-2*t);
+  const mix = (a,b,t) => a+(b-a)*t;
+  function sample(keys, t) {
+    for(let i=1;i<keys.length;i++) {
+      if(t<=keys[i][0]) {
+        const [start,...a]=keys[i-1], [end,...b]=keys[i];
+        if(t===end) return b;
+        return a.map((v,j)=>mix(v,b[j],smooth(clamp((t-start)/(end-start),0,1))));
+      }
+    }
+    return keys[keys.length-1].slice(1);
+  }
+  function kickPose(progress, flight=0, narrow=false) {
+    const t=clamp(progress,0,1), f=clamp(flight/.42,0,1);
+    // Shorten the approach on portrait screens without moving the ball or plant.
+    const startX=narrow?-.94:-1.38, startZ=narrow?-.95:-1.65;
+    const at=(x,z)=>[mix(startX,-.34,x),mix(startZ,-.25,z)];
+    const mark=(dx,y,dz,x,z)=>{const a=at(x,z);return [a[0]+dx,y,a[1]+dz];};
+    const leftStart=mark(-.14,.075,.09,0,0);
+    const rightStart=mark(.14,.075,-.12,0,0);
+    const leftMid=mark(-.14,.075,.10,.53,.47);
+    const rightMid=mark(.15,.075,.12,.42,.36);
+    const plant=[-.39,.075,.045], strike=[-.07,.155,-.12];
+    const apex=(a,b,h)=>[mix(a[0],b[0],.5),h,mix(a[2],b[2],.5)];
+    const left=sample([[0,...leftStart],[.11,...leftStart],[.22,...apex(leftStart,leftMid,.23)],
+      [.36,...leftMid],[.58,...leftMid],[.69,...apex(leftMid,plant,.24)],[.82,...plant],[1,...plant]],t);
+    let right=sample([[0,...rightStart],[.13,...apex(rightStart,rightMid,.22)],[.30,...rightMid],
+      [.64,...rightMid],[.79,-.08,.16,-.71],[.88,-.11,.22,-.62],[1,...strike]],t);
+    const [x,z]=at(t,t);
+    let hip=[x,.9+Math.pow(Math.sin(t*Math.PI*3),2)*.045,z];
+    const swing=sample([[0,0],[.22,-.75],[.40,.7],[.62,-.52],[.79,.15],[1,-.72]],t)[0];
+    const balance=smooth(clamp((t-.65)/.35,0,1));
+    let lean=[.025*swing,.05+.20*balance], arm=swing;
+    if(t===1 && flight>0){
+      const cross=[-.15,.42,.31], recovery=[-.02,.075,.50];
+      right=sample([[0,...strike],[.38,...cross],[1,...recovery]],f);
+      hip=[mix(-.34,-.23,smooth(f)),mix(.9,.91,smooth(f)),mix(-.25,.04,smooth(f))];
+      lean=[mix(.025*swing,-.07,smooth(f)),mix(.25,.13,smooth(f))];
+      arm=mix(swing, -.17,smooth(f));
+    }
+    return {hip,left,right,lean,arm,balance};
+  }
   function series() {
     const results = [];
     return {
@@ -75,7 +119,7 @@
       get finished() { return results.length===5; }
     };
   }
-  const api = {clamp,runTime,timing,power,direction,aim,guess,keeper,shoot,ball,series};
+  const api = {clamp,runTime,timing,power,direction,aim,guess,keeper,shoot,ball,kickPose,series};
   if (typeof module==="object") module.exports=api;
   else root.PenaltyModel=api;
 })(globalThis);

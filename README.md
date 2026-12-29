@@ -24,6 +24,12 @@ This is an independent educational fan game, not an official product of or endor
 
 Open `index.html` in a browser. No libraries or build step are required.
 
+## Road to Virslīga — career calendar (feature preview)
+
+From the main menu choose **Road to Virslīga · Career**. The first demo season starts 1 April 2026 in the Latvian 3. līga western region. Choose one of five clubs, browse the calendar, record scheduled training, advance to the next date or league round, simulate round results and monitor your standings. Dates and results are a generated practice scenario, not the official schedule or historical scores. The regional 2026 competition and club names are based on the [Latvian Football Federation list](https://lff.lv/zinas/18920/apstiprinati-dali-dali-3-ligas-dalibnieki/). No club crests or copyrighted game artwork are used.
+
+Progress stays in the browser's local save (when local storage is available); changing club mid-season or resetting asks for confirmation. Penalty practice is the separate, already playable training mode. Its outcomes do not count as league match results. League matches are currently simulated, and promotion mechanics plus the upper divisions are planned, not implemented. Classic Maze and Away Days remain unchanged.
+
 ## Penalty Shootout (feature preview)
 
 Open the local game, select your club and choose **Penalty Shootout**. Each series has five kicks.

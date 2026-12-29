@@ -206,4 +206,5 @@
     element.onpointercancel=lostPointer;
     element.onlostpointercapture=lostPointer;
   }
+  if(new URLSearchParams(location.search).get("training")==="penalties") opener.click();
 })();

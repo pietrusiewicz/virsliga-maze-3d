@@ -535,3 +535,7 @@ body {
   #game-screen.touch-mode #svg-minimap { width:80px; }
 
 }
+
+/* Independent career dashboard entry; existing mode controls are unchanged. */
+.career-entry { text-align: center; text-decoration: none; background: #ff8d79; border-color: #ffb4a5; color: #281c16; }
+.career-entry:hover { background: #ffb4a5; border-color: #ffd2c5; }

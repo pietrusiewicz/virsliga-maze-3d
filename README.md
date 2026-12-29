@@ -24,6 +24,23 @@ This is an independent educational fan game, not an official product of or endor
 
 Open `index.html` in a browser. No libraries or build step are required.
 
+## Road to Virslīga — career calendar (feature preview)
+
+From the main menu choose **Road to Virslīga · Career**. The first demo season starts 1 April 2026 in the Latvian 3. līga western region. Choose one of five clubs, browse the calendar, record scheduled training, advance to the next date or league round, simulate round results and monitor your standings. Dates and results are a generated practice scenario, not the official schedule or historical scores. The regional 2026 competition and club names are based on the [Latvian Football Federation list](https://lff.lv/zinas/18920/apstiprinati-dali-dali-3-ligas-dalibnieki/). No club crests or copyrighted game artwork are used.
+
+Progress stays in the browser's local save (when local storage is available); changing club mid-season or resetting asks for confirmation. Penalty practice is the separate, already playable training mode. Its outcomes do not count as league match results. League matches are currently simulated, and promotion mechanics plus the upper divisions are planned, not implemented. Classic Maze and Away Days remain unchanged.
+
+## Penalty Shootout (feature preview)
+
+Open the local game, select your club and choose **Penalty Shootout**. Each series has five kicks.
+
+1. Choose **Mouse** or **Keyboard / Buttons** before each kick. The highlighted control stays selected for the next shot and replay. Controls lock while charging and during the kick.
+2. Start charging when the marker reaches green. In **Mouse**, move over the goal to aim and hold the left mouse button on the pitch. In **Keyboard / Buttons**, aim with arrows or WASD and hold Space or **Shoot**. On a touchscreen, drag on the goal with one finger while holding **Shoot** with another. Mouse mode also supports holding and dragging directly on the touchscreen.
+3. Hold to build power, then release around 55–80%. You can still adjust your aim during the run-up. Press Escape while charging to cancel without spending a kick. Full power can lift the ball over the bar.
+4. Check the five dots for goals and failed attempts. Choose **Play again** after shot five, or **Menu** to leave at any time.
+
+The keeper commits independently before contact. Maze difficulty does not affect penalties. The standalone model in `penalty-model.js` handles direction, flight, saves and scoring. The Canvas view and input controller live in `penalty-view.js` and `penalty.js`. The packaged browser test is `node tests/penalty-smoke.cjs` after installing Playwright and building _site.
+
 ## Controls
 
 - Mouse: look around after clicking the game screen
@@ -98,3 +115,7 @@ Map data: [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) 
 - [ANS logo and emblem](https://ans-elblag.pl/logo-i-godlo-uczelni/): official logo, unchanged.
 - [European Union emblem](https://european-union.europa.eu/principles-countries-history/symbols/european-flag_en): official colour SVG, used solely for programme identification ([terms](https://european-union.europa.eu/legal-notice_en)).
 - [RTU brand assets](https://zimols.rtu.lv/en/downloads/): the Liepāja Academy-specific logo is restricted to authorised RTU staff downloads, so the institution is identified by its name here rather than an imitation logo.
+
+## Player career highlights (prototype)
+
+The simple menu offers Career, Training, Original Maze and Settings. The 2026 calendar is fictional. At your club's fixture, choose **Play match** or simulate it. A match clock advances to 65′, pauses for a single fixed-ball shot, then fast-forwards to full time. Most chances represent open play using the fixed-ball shot model; the fifth personal fixture is a penalty opportunity. This is not a full football simulation or full eleven-player match. Aim and hold/release using mouse, keyboard or touch. Confirm the full-time result to update the standings, appearances, highlight goals and simple demo performance rating. Quit or reload without confirming to discard the attempt; other matches remain simulated. Training is a standalone five-shot challenge. Classic Maze and Away Days remain under Original Maze.

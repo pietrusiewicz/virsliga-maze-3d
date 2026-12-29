@@ -7,6 +7,8 @@ mkdirSync(site);
 for (const path of [
   "index.html", "style.css", "game-clock.js", "latvia-map-data.js",
   "season-map.js", "svg-minimap.js", "touch-controls.js", "script.js",
+  "penalty-model.js", "penalty-view.js", "penalty.js", "penalty.css",
+  "career.html", "career.css", "career-model.js", "career.js",
   "assets", "sounds"
 ]) {
   cpSync(resolve(root, path), resolve(site, path), {recursive:true});

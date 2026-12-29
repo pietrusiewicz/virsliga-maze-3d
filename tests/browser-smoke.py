@@ -17,10 +17,13 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
         errors=[]
         page.on("pageerror",lambda e: errors.append(str(e)))
         page.goto(f"http://127.0.0.1:{server.server_port}/")
+        page.locator("#game-settings summary").click()
         page.get_by_role("button",name="About / Erasmus+ BIP").click()
         assert page.get_by_text("From Elbląg to Liepāja").is_visible()
         page.get_by_role("button",name="Back to Menu").click()
+        page.locator("#game-settings summary").click()
         # Campaign map, locked city, unlocked first destination, actual stage transition.
+        page.locator("#maze-options summary").click()
         page.get_by_role("button",name="Away Days · Latvia").click()
         assert page.locator("#latvia-map .stadium-marker").count()==4
         page.locator("#season-stops .route-stop").nth(2).click()

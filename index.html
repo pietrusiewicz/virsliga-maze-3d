@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Virsliga Maze 3D</title>
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="penalty.css" />
 </head>
 
 <body>
@@ -13,8 +14,15 @@
     <div class="panel">
       <p class="kicker">Virsliga fan game</p>
       <h1 class="title">Virsliga Maze 3D</h1>
-      <p class="subtitle">Step onto the pitch as your chosen Virsliga club. Collect match balls, avoid rival defenders, and win your route through Latvia's stadium mazes.</p>
+      <p class="subtitle">Build your football career, practise your shots or revisit the original stadium mazes.</p>
 
+      <a class="btn career-entry" href="career.html">Career</a>
+      <button class="btn" id="open-penalties">Training · Penalties</button>
+      <details class="menu-extra" id="maze-options"><summary>Original maze</summary>
+        <button class="btn" data-action="away-days">Away Days · Latvia</button>
+        <button class="btn" data-action="start">Start Game · Classic</button>
+      </details>
+      <details class="menu-extra" id="game-settings"><summary aria-label="Settings &amp; information" title="Settings &amp; information">⚙</summary>
       <div class="difficulty-picker" aria-label="Difficulty">
         <button id="difficulty-cycle" class="difficulty-btn active" data-action="cycle-difficulty" type="button">Difficulty: Easy</button>
       </div>
@@ -35,10 +43,10 @@
         </select>
       </label>
 
-      <button class="btn btn-primary" data-action="away-days">Away Days · Latvia</button>
-      <button class="btn" data-action="start">Start Game · Classic</button>
-      <button class="btn" data-action="show-instructions">Instructions</button>
-      <button class="btn" data-action="show-about">About / Erasmus+ BIP</button>
+
+        <button class="btn" data-action="show-instructions">Instructions</button>
+        <button class="btn" data-action="show-about">About / Erasmus+ BIP</button>
+      </details>
     </div>
   </section>
 
@@ -153,11 +161,44 @@
     </div>
   </section>
 
+  <section id="penalties" class="screen" aria-label="Penalty Shootout">
+    <canvas id="pk-pitch" tabindex="-1" aria-label="Penalty target" aria-describedby="pk-guide"></canvas>
+    <div class="pk-top">
+      <div class="pk-badge"><strong id="pk-team"></strong><small id="pk-match-label">Penalty Shootout</small></div>
+      <div class="pk-score"><b id="pk-score"></b><div id="pk-dots"></div></div>
+      <button id="pk-leave">Menu</button>
+    </div>
+    <div id="pk-controls" role="group" aria-label="Shot controls">
+      <button id="pk-mouse" type="button" aria-pressed="false">Mouse</button>
+      <button id="pk-buttons" type="button" aria-pressed="true">Keyboard / Buttons</button>
+    </div>
+    <div id="pk-feedback" role="status"></div>
+    <div class="pk-bottom">
+      <div class="pk-console">
+        <div class="pk-label"><span>Timing</span><span id="pk-cue">Press in green</span></div>
+        <div class="pk-meter"><i id="pk-needle"></i></div>
+        <div class="pk-label"><span>Power</span><span id="pk-percent">0%</span></div>
+        <div class="pk-track"><i id="pk-fill"></i></div>
+      </div>
+      <button id="pk-shoot">Shoot</button>
+      <p id="pk-guide">Aim with arrows or WASD. Hold Space in green, release to kick.</p>
+    </div>
+    <div id="pk-final" hidden>
+      <small>Full time</small><h2 id="pk-total"></h2>
+      <button id="pk-again">Play again</button>
+      <button id="pk-back">Back to menu</button>
+    </div>
+  </section>
+
   <script src="game-clock.js"></script>
   <script src="latvia-map-data.js"></script>
   <script src="season-map.js"></script>
   <script src="svg-minimap.js"></script>
   <script src="touch-controls.js"></script>
   <script src="script.js"></script>
+  <script src="career-model.js"></script>
+  <script src="penalty-model.js"></script>
+  <script src="penalty-view.js"></script>
+  <script src="penalty.js"></script>
 </body>
 </html>
